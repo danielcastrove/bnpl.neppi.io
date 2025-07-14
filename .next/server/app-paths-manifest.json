@@ -1,0 +1,7 @@
+{
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/page": "app/page.js",
+  "/(auth)/forgot-password/page": "app/(auth)/forgot-password/page.js",
+  "/merchant-onboarding/onboarding/page": "app/merchant-onboarding/onboarding/page.js",
+  "/customer-onboarding/onboarding/page": "app/customer-onboarding/onboarding/page.js"
+}

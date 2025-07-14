@@ -1,0 +1,180 @@
+// schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum MerchantStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CreditLevel {
+  BRONZE
+  SILVER
+  GOLD
+  PLATINUM
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum MerchantRole {
+  ADMIN
+  OPERATOR
+  VIEWER
+}
+
+enum CustomerRole {
+  ADMIN
+  FINANCE
+  BUYER
+}
+
+enum PurchaseStatus {
+  PENDING // Purchase is active, installments are being paid
+  COMPLETED // All installments paid
+  CANCELLED // Purchase was cancelled
+}
+
+enum InstallmentStatus {
+  PENDING
+  PAID
+  OVERDUE
+}
+
+// Models
+
+model User {
+  id             String @id @default(uuid()) @map("id") // Maps to Supabase auth.users.id
+  email          String @unique
+  // password_hash  String // Supabase handles this, no need to define here
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  merchantUsers  MerchantUser[]
+  customerUsers  CustomerUser[]
+
+  @@map("users") // Maps to the 'users' table in the public schema (which Supabase auth.users typically is)
+}
+
+model Merchant {
+  id                String         @id @default(uuid())
+  name              String         @unique
+  rif               String         @unique
+  status            MerchantStatus @default(PENDING)
+  bank_account_info Json? // Store as JSON for flexibility, e.g., { "bankName": "...", "accountNumber": "..." }
+  created_at        DateTime       @default(now())
+  updated_at        DateTime       @updatedAt
+
+  merchantUsers     MerchantUser[]
+  purchases         Purchase[]
+}
+
+model Customer {
+  id                     String                @id @default(uuid())
+  name                   String                @unique
+  rif                    String                @unique
+  credit_level           CreditLevel
+  credit_limit           Decimal               @db.Decimal(10, 2) // Precision for currency, e.g., 1500.00
+  available_credit       Decimal               @db.Decimal(10, 2)
+  created_at             DateTime              @default(now())
+  updated_at             DateTime              @updatedAt
+
+  customerUsers          CustomerUser[]
+  creditLineApplications CreditLineApplication[]
+  purchases              Purchase[]
+}
+
+model CreditLineApplication {
+  id                    String            @id @default(uuid())
+  customer_id           String
+  customer              Customer          @relation(fields: [customer_id], references: [id])
+  status                ApplicationStatus @default(PENDING)
+  documents             Json? // Array of document URLs/paths from Supabase Storage, e.g., ["url1", "url2"]
+  submitted_at          DateTime          @default(now())
+  processed_at          DateTime? // When the application was processed by the scoring engine
+  approved_credit_limit Decimal?          @db.Decimal(10, 2)
+  created_at            DateTime          @default(now())
+  updated_at            DateTime          @updatedAt
+}
+
+model MerchantUser {
+  user_id     String
+  merchant_id String
+  role        MerchantRole
+  created_at  DateTime     @default(now())
+  updated_at  DateTime     @updatedAt
+
+  user        User         @relation(fields: [user_id], references: [id])
+  merchant    Merchant     @relation(fields: [merchant_id], references: [id])
+
+  @@id([user_id, merchant_id]) // Composite primary key
+}
+
+model CustomerUser {
+  user_id     String
+  customer_id String
+  role        CustomerRole
+  created_at  DateTime     @default(now())
+  updated_at  DateTime     @updatedAt
+
+  user        User         @relation(fields: [user_id], references: [id])
+  customer    Customer     @relation(fields: [customer_id], references: [id])
+
+  @@id([user_id, customer_id]) // Composite primary key
+}
+
+model Purchase {
+  id                       String          @id @default(uuid())
+  customer_id              String
+  customer                 Customer        @relation(fields: [customer_id], references: [id])
+  merchant_id              String
+  merchant                 Merchant        @relation(fields: [merchant_id], references: [id])
+  amount                   Decimal         @db.Decimal(10, 2) // Total purchase amount
+  initial_payment_percentage Decimal       @db.Decimal(5, 2) // e.g., 0.50 for 50%
+  initial_payment_amount   Decimal         @db.Decimal(10, 2) // Calculated initial payment
+  remaining_amount         Decimal         @db.Decimal(10, 2) // Amount to be paid in installments
+  status                   PurchaseStatus  @default(PENDING)
+  purchase_date            DateTime        @default(now())
+  created_at               DateTime        @default(now())
+  updated_at               DateTime        @updatedAt
+
+  installments             Installment[]
+}
+
+model Installment {
+  id                 String            @id @default(uuid())
+  purchase_id        String
+  purchase           Purchase          @relation(fields: [purchase_id], references: [id])
+  amount             Decimal           @db.Decimal(10, 2) // Amount for this specific installment
+  due_date           DateTime
+  status             InstallmentStatus @default(PENDING)
+  installment_number Int // 1, 2, 3 (for the 3 quincenal payments)
+  created_at         DateTime          @default(now())
+  updated_at         DateTime          @updatedAt
+
+  payments           Payment[]
+}
+
+model Payment {
+  id            String     @id @default(uuid())
+  installment_id String
+  installment   Installment @relation(fields: [installment_id], references: [id])
+  amount        Decimal    @db.Decimal(10, 2)
+  payment_date  DateTime   @default(now())
+  method        String? // e.g., "Bank Transfer", "Credit Card"
+  transaction_id String? // External transaction ID from payment gateway
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+}

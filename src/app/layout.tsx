@@ -30,7 +30,7 @@ export default function RootLayout({
   return (
     <html lang="es">
       <head>
-        {/* Puedes añadir más meta tags aquí si es necesario */}
+        <link rel="icon" href="https://neppi.io/assets/img/favicon.png" />
       </head>
       <body className={inter.className}>
         <Providers>{children}</Providers>

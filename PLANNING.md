@@ -48,7 +48,7 @@ Este es el flujo automatizado para que una empresa compradora obtenga su línea 
 
     - Si el límite es > $750 y <= $1,500 -> Nivel Oro (Inicial 30%).
 
-    - Si el límite es > $1,500 -> Nivel Platino (Inicial 20%).
+    - Si el límite es > $1,500 <= $3,000 -> Nivel Platino (Inicial 20%).
 
 7.  Activación y Notificación: La línea de crédito se activa inmediatamente. El sistema actualiza el perfil del comprador con su nivel y límite, y le notifica por email que su línea de crédito está lista para ser usada.
 

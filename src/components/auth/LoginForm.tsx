@@ -14,11 +14,9 @@ import { z } from "zod";
 // Esquema de validación con Zod
 const loginSchema = z.object({
   email: z.string()
-    .min(1, { message: "El email es requerido." })
     .email({ message: "Por favor, ingresa un email válido." }),
   password: z.string()
-    .min(1, { message: "La contraseña es requerida." })
-    .min(6, { message: "La contraseña debe tener al menos 6 caracteres." }),
+    .min(8, { message: "La contraseña debe tener al menos 8 caracteres." }),
 });
 
 import { getDashboardRouteFor } from "@/lib/utils"; // Importar la función centralizada

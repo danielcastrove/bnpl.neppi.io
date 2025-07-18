@@ -27,12 +27,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       ];
     } else if (session?.user?.role === "MERCHANT_ADMIN") {
       return [
-        { href: "/dashboard", label: "Mi Comercio" },
+        { href: "/merchant-dashboard", label: "Mi Comercio" },
         // Agrega más enlaces para MERCHANT_ADMIN
       ];
     } else if (session?.user?.role === "CUSTOMER_ADMIN" || session?.user?.role === "CUSTOMER_FINANCE" || session?.user?.role === "CUSTOMER_BUYER") {
       return [
-        { href: "/dashboard", label: "Mi Línea de Crédito" },
+        { href: "/customer-dashboard", label: "Mi Línea de Crédito" },
         // Agrega más enlaces para CUSTOMER_USER
       ];
     }

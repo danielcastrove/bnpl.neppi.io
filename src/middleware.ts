@@ -40,7 +40,8 @@ export const config = {
   matcher: [
     // Proteger todas las rutas excepto las explícitamente públicas y las de la API
     '/admin/:path*',
-    '/dashboard/:path*',
+    '/customer-dashboard/:path*',
+    '/merchant-dashboard/:path*',
     '/customer-onboarding/:path*',
     '/merchant-onboarding/:path*',
     // Rutas públicas que no requieren protección

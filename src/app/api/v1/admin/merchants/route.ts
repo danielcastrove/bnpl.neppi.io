@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route"; // Importar authOptions
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
 export async function GET(request: Request) {
-  const session = await getServerSession();
+  const session = await getServerSession(authOptions);
+  // console.log("Session in GET /api/v1/admin/merchants:", session);
+  // console.log("Session user role:", session?.user?.role);
 
   // Verificar si el usuario está autenticado y tiene el rol NEPPI_ADMIN
   if (!session || !session.user || session.user.role !== "NEPPI_ADMIN") {
@@ -29,7 +32,9 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const session = await getServerSession();
+  const session = await getServerSession(authOptions);
+  // console.log("Session in PUT /api/v1/admin/merchants:", session);
+  // console.log("Session user role:", session?.user?.role);
 
   // Verificar si el usuario está autenticado y tiene el rol NEPPI_ADMIN
   if (!session || !session.user || session.user.role !== "NEPPI_ADMIN") {

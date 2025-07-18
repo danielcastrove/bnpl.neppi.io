@@ -7,29 +7,73 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('Start seeding...');
 
-  const adminEmail = 'daniel@neppi.io';
-  const adminPassword = 'Dani0816*'; // ¡Usar una variable de entorno en un caso real!
-  const hashedPassword = await bcrypt.hash(adminPassword, 10);
+  
 
-  // Crear o actualizar el usuario NEPPI_ADMIN
-  const adminUser = await prisma.user.upsert({
-    where: { email: adminEmail },
+  // --- Crear Comercio de Prueba ---
+  const merchant = await prisma.merchant.upsert({
+    where: { rif: 'J-12345678-9' },
     update: {},
     create: {
-      email: adminEmail,
-      password: hashedPassword,
-      role: Role.NEPPI_ADMIN,
-      name: 'Neppi Admin', // Añadimos un nombre por defecto
+      name: 'Comercio de Prueba',
+      rif: 'J-12345678-9',
+      status: 'APPROVED',
     },
   });
+  console.log(`Upserted Merchant: ${merchant.name}`);
 
-  console.log(`Upserted NEPPI_ADMIN user: ${adminUser.email}`);
+  // --- Crear Usuario MERCHANT_ADMIN ---
+  const merchantAdmin = await prisma.user.upsert({
+    where: { email: 'merchant@example.com' },
+    update: {},
+    create: {
+      email: 'merchant@example.com',
+      password: await bcrypt.hash('password123', 10),
+      role: 'MERCHANT_ADMIN',
+      name: 'Admin',
+      last_name: 'Comercio',
+      merchantUsers: {
+        create: {
+          merchant_id: merchant.id,
+          role: 'ADMIN',
+        },
+      },
+    },
+  });
+  console.log(`Upserted MERCHANT_ADMIN user: ${merchantAdmin.email}`);
 
-  // Aquí puedes añadir la creación de otros datos de prueba, como:
-  // - Un comercio de prueba (merchant)
-  // - Un usuario MERCHANT_ADMIN para ese comercio
-  // - Un comprador de prueba (customer)
-  // - Un usuario CUSTOMER_ADMIN para ese comprador
+  // --- Crear Comprador de Prueba ---
+  const customer = await prisma.customer.upsert({
+    where: { rif: 'V-87654321-0' },
+    update: {},
+    create: {
+      name: 'Comprador de Prueba',
+      rif: 'V-87654321-0',
+      credit_level: 'GOLD',
+      credit_limit: 1500.00,
+      available_credit: 1500.00,
+    },
+  });
+  console.log(`Upserted Customer: ${customer.name}`);
+
+  // --- Crear Usuario CUSTOMER_ADMIN ---
+  const customerAdmin = await prisma.user.upsert({
+    where: { email: 'customer@example.com' },
+    update: {},
+    create: {
+      email: 'customer@example.com',
+      password: await bcrypt.hash('password123', 10),
+      role: 'CUSTOMER_ADMIN',
+      name: 'Admin',
+      last_name: 'Comprador',
+      customerUsers: {
+        create: {
+          customer_id: customer.id,
+          role: 'ADMIN',
+        },
+      },
+    },
+  });
+  console.log(`Upserted CUSTOMER_ADMIN user: ${customerAdmin.email}`);
 
   console.log('Seeding finished.');
 }

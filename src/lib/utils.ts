@@ -16,9 +16,9 @@ export const getDashboardRouteFor = (role: string) => {
     case "NEPPI_ADMIN":
       return "/admin/dashboard";
     case "MERCHANT_ADMIN":
-      return "/dashboard";
+      return "/merchant-dashboard";
     case "CUSTOMER_ADMIN":
-      return "/dashboard";
+      return "/customer-dashboard";
     default:
       return "/";
   }

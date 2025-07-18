@@ -10,12 +10,12 @@ datasource db {
 model User {
   id            String         @id @default(uuid())
   email         String         @unique
-  name          String?        // Nuevo campo para el nombre del usuario (opcional)
-  last_name     String?        // Nuevo campo para el apellido del usuario (opcional)
-  phone_number  String?        @unique // Nuevo campo para el número de teléfono (opcional y único)
-  is_active     Boolean        @default(true) // Nuevo campo para indicar si el usuario está activo
-  last_login    DateTime?      // Nuevo campo para registrar la última fecha de inicio de sesión
-  ip_created    String?        // Nuevo campo para registrar la IP desde la que se creó el usuario
+  name          String?
+  last_name     String?
+  phone_number  String?        @unique
+  is_active     Boolean        @default(true)
+  last_login    DateTime?
+  ip_created    String?
   created_at    DateTime       @default(now())
   updated_at    DateTime       @updatedAt
   password      String

@@ -112,7 +112,7 @@ export default function AdminMerchantsPage() {
             <p>No hay solicitudes de comercios pendientes.</p>
           ) : (
             <div className="space-y-4">
-              {merchants.map((merchant: any) => (
+              {(Array.isArray(merchants) ? merchants : []).map((merchant: any) => (
                 <Card key={merchant.id} className="p-4">
                   <h3 className="text-lg font-semibold">{merchant.name} ({merchant.rif})</h3>
                   <p>Estado: <span className={`font-bold ${merchant.status === "PENDING" ? "text-yellow-600" : merchant.status === "APPROVED" ? "text-green-600" : "text-red-600"}`}>{merchant.status}</span></p>

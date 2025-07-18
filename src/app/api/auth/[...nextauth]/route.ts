@@ -42,6 +42,11 @@ export const authOptions: NextAuthOptions = {
             console.log("User not found for email:", email);
             throw new Error("No se encontró un usuario con ese email.");
           }
+          // Verificar si el usuario está activo
+          if (!user.is_active) {
+            console.log("User is not active:", email);
+            throw new Error("Tu cuenta está inactiva. Por favor, contacta al administrador.");
+          }
           console.log("User found:", user.email, "Role:", user.role);
 
           // 3. Verificación de la contraseña
@@ -57,6 +62,7 @@ export const authOptions: NextAuthOptions = {
           return {
             id: user.id,
             email: user.email,
+            name: user.name, // Añadir el nombre del usuario
             role: user.role,
           };
         } catch (error: any) {
@@ -68,17 +74,25 @@ export const authOptions: NextAuthOptions = {
   ],
   callbacks: {
     async jwt({ token, user }) {
+      // console.log("JWT Callback - Initial Token:", token);
+      // console.log("JWT Callback - User:", user);
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        token.name = user.name; // Añadir el nombre al token
       }
+      // console.log("JWT Callback - Final Token:", token);
       return token;
     },
     async session({ session, token }) {
+      // console.log("Session Callback - Initial Session:", session);
+      // console.log("Session Callback - Token:", token);
       if (token && session.user) {
         session.user.id = token.id as string;
         session.user.role = token.role as string;
+        session.user.name = token.name as string; // Añadir el nombre a la sesión
       }
+      // console.log("Session Callback - Final Session:", session);
       return session;
     },
   },

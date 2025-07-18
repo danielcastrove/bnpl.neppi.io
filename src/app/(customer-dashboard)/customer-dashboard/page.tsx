@@ -100,11 +100,11 @@ export default function CustomerDashboardPage() {
           </div>
           <div>
             <p className="text-lg font-semibold">Límite de Crédito:</p>
-            <p>${customer.credit_limit?.toFixed(2)}</p>
+            <p>${parseFloat(customer.credit_limit)?.toFixed(2)}</p>
           </div>
           <div>
             <p className="text-lg font-semibold">Crédito Disponible:</p>
-            <p>${customer.available_credit?.toFixed(2)}</p>
+            <p>${parseFloat(customer.available_credit)?.toFixed(2)}</p>
           </div>
         </CardContent>
       </Card>

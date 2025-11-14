@@ -1,3 +1,9 @@
 {
-  "/page": "app/page.js"
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/page": "app/page.js",
+  "/(auth)/forgot-password/page": "app/(auth)/forgot-password/page.js",
+  "/merchant-onboarding/onboarding/page": "app/merchant-onboarding/onboarding/page.js",
+  "/customer-onboarding/onboarding/page": "app/customer-onboarding/onboarding/page.js",
+  "/(neppi-admin)/admin/dashboard/page": "app/(neppi-admin)/admin/dashboard/page.js",
+  "/(neppi-admin)/admin/merchants/page": "app/(neppi-admin)/admin/merchants/page.js"
 }

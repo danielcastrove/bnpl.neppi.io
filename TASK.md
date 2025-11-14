@@ -1,114 +1,236 @@
-# Neppi - Registro de Tareas (v3)
-Última Actualización: 14 de Julio de 2025
+# 📋 Plan de Trabajo - Refactorización Neppi MVP
 
-# Leyenda de Estado
-⚪ [ ] Pendiente
-🟡 [/] En Progreso
-✅ [x] Completado
-
-# Fase 1.5: Consolidación y Mejoras Clave
-## Módulo: Pruebas y Estabilidad
-- 🟡 [/] Probar exhaustivamente el módulo de login para todos los roles de usuario.
-    - **Plan de Pruebas Manuales:** (Ver `PLAN NEPPI de GEMINI.md` para detalles)
-        1.  Renderizado Inicial del Formulario.
-        2.  Validación de Email (Formato Inválido).
-        3.  Validación de Contraseña (Corta).
-        4.  Inicio de Sesión Fallido (Credenciales Incorrectas).
-        5.  Inicio de Sesión Exitoso y Redirección (NEPPI_ADMIN).
-        6.  Inicio de Sesión Exitoso y Redirección (MERCHANT_ADMIN).
-        7.  Inicio de Sesión Exitoso y Redirección (CUSTOMER_USER).
-        8.  Comportamiento del Spinner durante el Login.
-        9.  Redirección si ya está Autenticado al Cargar el Componente.
-- ✅ [x] Crear un usuario NEPPI_ADMIN vía script (seed) para facilitar las pruebas.
-
-## Módulo: Mejoras de Base de Datos y Roles
-- ✅ [x] Añadir campos de información relevantes a la tabla `User` (ej. `name`, `last_name`, `phone_number`, `is_active`, `last_login`, `updated_at`,etc.).
-- ⚪ [ ] Refactorizar y mejorar la implementación de la lógica de roles y permisos.
-
-## Módulo: Mejoras de Onboarding
-- ⚪ [ ] Mejorar la UX/UI de los formularios de onboarding del Comprador y del Comercio (indicadores de progreso, validación mejorada).
-- ⚪ [ ] Reforzar las validaciones del backend (Zod) en los endpoints de onboarding.
-
-## Módulo: Mejoras de Dashboards
-- ⚪ [ ] Mejorar el dashboard del NEPPI_ADMIN con KPIs y listas de acciones pendientes.
-- ⚪ [ ] Mejorar el dashboard del MERCHANT_ADMIN con métricas de ventas y gráficos.
-- ⚪ [ ] Mejorar el dashboard del CUSTOMER_USER con una visualización de crédito más clara e historial de compras.
+## Leyenda de Estado de Tareas
+⚪ [ ] Pendiente | 🟡 [/] En Proceso | ✅ [x] Completado
 
 ---
 
-# Fase 1: MVP - Ecosistema de Crédito Fundamental
-## Módulo: Plataforma y Autenticación
-- ✅ [x] Configurar proyecto Next.js con la nueva paleta de colores inspirada en Nu (morado intenso).
-- ✅ [x] Implementar esquema de DB v3 en Supabase, incluyendo tablas pivote merchant_users y customer_users con sus respectivos enums de roles.
-- ✅ [x] Configurar NextAuth.js para manejar la autenticación y el acceso basado en los roles detallados. (Completado)
-- ✅ [x] Crear layouts y middleware que restrinjan el acceso a páginas y componentes según el rol del usuario.
+## 📅 Fecha de Inicio: 13 de Noviembre, 2025
 
-## Módulo: Onboarding Automatizado del Comprador
-- ✅ [x] Crear API endpoint para recibir la solicitud de línea de crédito.
-- ✅ [x] Desarrollar el formulario de onboarding del comprador con campos para subir múltiples archivos (RIF, IVA, etc.).
-- ✅ [x] Implementar el servicio ScoringAPIService que se encargue de la lógica de fetch a la API de scoring externa.
-- ✅ [x] Crear la lógica en el backend que, tras una respuesta exitosa del scoring, actualice la tabla customers con el credit_limit y credit_level.
-- ✅ [x] Desarrollar la interfaz del dashboard del comprador para mostrar su nivel y límite una vez aprobado.
+---
 
-## Módulo: Onboarding de Comercios
-- ✅ [x] Crear API endpoints para el registro y gestión de merchants.
-- ✅ [x] Desarrollar el formulario de afiliación para comercios.
-- ✅ [x] En el panel del NEPPI_ADMIN, crear la vista para aprobar/rechazar comercios.
+##  Fase 0: Preparación para Refactorización (En ejecución siguiente)
 
-## Módulo: Gestión de Usuarios por Empresa
-- ⚪ [ ] Crear la interfaz para que un MERCHANT_ADMIN pueda invitar a un nuevo usuario (por email) y asignarle un rol (OPERATOR o VIEWER).
-- ⚪ [ ] Crear la interfaz para que un CUSTOMER_ADMIN pueda invitar a un nuevo usuario y asignarle un rol (FINANCE o BUYER).
-- ⚪ [ ] Implementar los endpoints de API para manejar estas invitaciones y la creación de los registros correspondientes en las tablas pivote.
+### 0.1 Setup del Entorno y Backup
+⚪ [ ] **Crear backup del código actual**
+- Hacer commit de todo el código actual
+- Crear branch para refactorización
+- Documentar estado inicial
+- **Fecha estimada:** Por definir
+- **Responsable:** IA Agent
 
-## Módulo: Ciclo de Compra y Gestión de Cartera (Admin)
-- ⚪ [ ] Crear API endpoint para registrar una purchase. Debe validar el rol del usuario y el available_credit del comprador.
+  - Subpasos sugeridos:
+    - Verificar estado de git (working tree limpio o cambios pendientes)
+    - Revisar que el remoto principal esté configurado (ej. origin en GitHub/GitLab)
+    - Definir nombre de rama de refactor (ej. `feature/refactor-mvp-phase0`)
+    - Crear commit de snapshot actual (si hay cambios sin commitear)
+    - Crear nueva rama de refactor a partir de la rama principal estable
+    - Documentar en README/TASK un breve resumen del estado inicial (versiones clave y módulos activos)
 
-- ⚪ [ ] Desarrollar el formulario de "Nueva Venta" en el panel del comercio.
+⚪ [ ] **Actualizar dependencias si es necesario**
+- Revisar versiones de paquetes y buscar la ultima versiioon de next.js
+- Actualizar a las ultimas versiones compatibles
+- Probar compatibilidad
+- **Fecha estimada:** Por definir
+- **Responsable:** IA Agent
 
-- ⚪ [ ] En el panel del NEPPI_ADMIN, desarrollar la vista de supervisión de la cartera (lista de compras activas).
+### 0.2 Modelo de Datos (Preparación)
+⚪ [ ] **Diseñar nuevo esquema de base de datos**
+- Crear schema.prisma según PRD (todas las tablas y relaciones del modelo v1.0)
+- Definir enums y tipos Decimal/multimoneda
+- **Fecha estimada:** Por definir
+- **Responsable:** IA Agent
 
-# Fase 2: Ciclo Financiero y Operativo
-## Módulo: Gestión de Pagos
-- ⚪ [ ] Crear API endpoint para que un CUSTOMER_FINANCE o CUSTOMER_ADMIN registre un pago de una cuota.
+⚪ [ ] **Planificar migración de datos**
+- Definir estrategia de migración desde el schema actual
+- Crear scripts de migración (Prisma migrate/SQL si aplica)
+- Planificar preservación de datos existentes
+- **Fecha estimada:** Por definir
+- **Responsable:** IA Agent
 
-- ⚪ [ ] Implementar la lógica para que un pago actualice el estado de la installment y recalcule el available_credit del customer.
+### 0.3 Seed inicial y Tipos
+⚪ [ ] **Definir y ejecutar seed inicial**
+- Seed para `level`, `parametros`, `commissions`, `categories` (mínimo)
+- Asegurar coherencia con los niveles definidos en PRD
+- **Fecha estimada:** Por definir
+- **Responsable:** IA Agent
 
-- ⚪ [ ] Desarrollar la interfaz en el portal del comprador para realizar y ver el historial de pagos.
+⚪ [ ] **Actualizar tipos de TypeScript**
+- Sincronizar tipos del dominio con el nuevo schema
+- Asegurar uso consistente en servicios, API routes y componentes clave
+- **Fecha estimada:** Por definir
+- **Responsable:** IA Agent
 
-## Módulo: Cobranza
-- ⚪ [ ] Crear un job o script recurrente que identifique las cuotas vencidas y actualice su estado a OVERDUE.
+### 0.4 Verificación del Módulo 0 (Plataforma y Autenticación)
+⚪ [ ] **Revisar Landing y páginas de autenticación**
+- Verificar Landing/Home page (contenido y redirecciones)
+- Revisar login, registro comprador, registro comercio y olvidé contraseña
+- Confirmar uso de Zod + React-Hook-Form y UX alineada con PRD/PLANNING
+- **Fecha estimada:** Por definir
+- **Responsable:** IA Agent
 
-- ⚪ [ ] Implementar un sistema de notificaciones por email (placeholder inicial) para cuotas próximas a vencer y cuotas vencidas.
+---
 
-- ⚪ [ ] Desarrollar una vista en el panel del NEPPI_ADMIN para el seguimiento de la cartera en mora.
+## 📝 Notas Adicionales
 
-## Módulo: Liquidaciones a Comercios
-- ⚪ [ ] Crear la lógica para calcular las liquidaciones pendientes para cada comercio.
+### Tareas Detectadas Durante el Trabajo
+*(Esta sección se actualizará conforme se descubran nuevas tareas durante el desarrollo)*
 
-- ⚪ [ ] Desarrollar la interfaz en el panel del NEPPI_ADMIN para ver y marcar liquidaciones como pagadas.
+### Decisiones Técnicas Pendientes
+- [ ] Confirmar estrategia de migración de datos
+- [ ] Validar compatibilidad de dependencias actuales con requisitos del PRD
+- [ ] Decidir sobre manejo de datos de prueba vs producción
 
-- ⚪ [ ] En el panel del MERCHANT_ADMIN, mostrar el historial de liquidaciones recibidas y pendientes.
+### Referencias Importantes
+- **PRD:** `PRD.md` - Documento de Requisitos de Producto
+- **Planning:** `PLANNING.md` - Planificación detallada del MVP
+- **Reglas:** `GEMINI.md` - Reglas y buenas prácticas del proyecto
+- **Contexto:** `README.md` - Historia y contexto del proyecto
+- **Modelo de Negocio:** `Resumen Modelo de Negocio Neppi vs1.md`
 
-## Módulo: Dashboards
-- ⚪ [ ] Desarrollar el dashboard principal para el NEPPI_ADMIN con KPIs (ej. Cartera Activa, Tasa de Mora, Nuevos Clientes).
+---
 
-- ⚪ [ ] Desarrollar el dashboard para el MERCHANT_ADMIN (ej. Ventas totales con Neppi, Próxima liquidación).
+## 📊 Progreso General
 
-- ⚪ [ ] Mejorar el dashboard del CUSTOMER_ADMIN con gráficos sobre su uso de la línea de crédito.
+**Fase 1 (Análisis):** ✅ Completada (100%) *(ver Historial de Tareas Realizadas)*
+**Fase 2 (Planificación):** ✅ Completada (100%) *(ver Historial de Tareas Realizadas)*
+**Fase 0 (Preparación):** ⚪ Pendiente (0%) - Próxima fase activa
 
-# Fase 3: Inteligencia y Crecimiento
-## Módulo: Motor de Riesgo y "Subida de Nivel"
-- ⚪ [ ] Refinar la integración con el motor de scoring para enviar más datos y obtener análisis más precisos.
+**Última Actualización:** 14/11/2025 14:55 PM
 
-- ⚪ [ ] Diseñar la lógica para la "subida de nivel": un job que evalúe periódicamente a los clientes con buen historial de pago.
+---
 
-- ⚪ [ ] Implementar la funcionalidad para que un cliente elegible pueda solicitar o aceptar un aumento de su línea de crédito.
+## 📝 Resumen de Avance (hasta 14/11/2025)
 
-- ⚪ [ ] Crear los endpoints de API y la lógica de negocio para actualizar el credit_level y credit_limit de un cliente.
+### ✅ Completado
+1. Análisis completo de la estructura del proyecto actual
+2. Familiarización con código, rutas y componentes
+3. Identificación de gaps entre implementación y PRD
+4. Creación de `resumen-neppi-old.md` con análisis detallado del código actual
+5. Lectura completa de PRD.md, PLANNING.md, README.md, GEMINI.md y Resumen Modelo de Negocio
+6. Definición de estrategia de refactorización incremental
+7. Creación y validación contigo de `resumen-refactorizacion.md` con plan completo (11 fases, 40-47 días)
+8. Creación de 3 memorias del sistema con contexto del proyecto
+9. Reorganización de `TASK.md` para mover Fase 1 y 2 a Historial y activar Fase 0 como siguiente
 
-## Módulo: Integraciones
-- ⚪ [ ] Diseñar la especificación para un Widget/SDK de E-commerce que los comercios puedan integrar en sus tiendas online.
+### ⏳ Próximo Paso
+- Iniciar **Fase 0: Preparación**, comenzando por 0.1 Setup del entorno y backup
 
-- ⚪ [ ] Desarrollar un prototipo del Widget de E-commerce.
+### 📦 Archivos Generados
+1. **TASK.md** - Plan de trabajo en formato Kanban (este archivo)
+2. **resumen-neppi-old.md** - Análisis detallado del proyecto actual (35% completitud MVP)
+3. **resumen-refactorizacion.md** - Estrategia completa de refactorización en 11 fases (40-47 días)
 
-- ⚪ [ ] Investigar y crear un placeholder para la conexión con burós de crédito locales para enriquecer el motor de scoring.
+### 💾 Memorias Creadas
+1. Proyecto Neppi - Contexto y Estado Actual
+2. Neppi - Estrategia de Refactorización Aprobada
+3. Neppi - Reglas de Desarrollo Clave
+
+---
+
+## 🕒 Historial de Tareas Realizadas
+
+### 🎯 Fase 1: Análisis y Documentación del Proyecto Actual
+
+### 1.1 Análisis del Código Existente
+✅ [x] **Analizar estructura del proyecto actual**
+- Revisar la arquitectura de carpetas y organización del código
+- Identificar módulos implementados y sus funcionalidades
+- Documentar dependencias y tecnologías utilizadas
+- **Fecha inicio:** 13/11/2025
+- **Fecha fin:** 13/11/2025
+- **Responsable:** IA Agent
+
+✅ [x] **Familiarización con el código y funcionalidades**
+- Revisar rutas de la aplicación (auth, dashboards, onboarding)
+- Analizar esquema de base de datos (Prisma)
+- Identificar componentes UI existentes
+- Revisar middleware y lógica de autenticación
+- **Fecha inicio:** 13/11/2025
+- **Fecha fin:** 13/11/2025
+- **Responsable:** IA Agent
+
+✅ [x] **Identificar gaps entre implementación actual y PRD**
+- Comparar lo implementado vs lo especificado en PRD.md
+- Listar funcionalidades faltantes
+- Documentar diferencias en el modelo de datos
+- **Fecha inicio:** 13/11/2025
+- **Fecha fin:** 13/11/2025
+- **Responsable:** IA Agent
+
+### 1.2 Documentación del Estado Actual
+✅ [x] **Crear resumen-neppi-old.md**
+- Documentar arquitectura actual del proyecto
+- Describir funcionalidades implementadas por módulo
+- Listar tecnologías y dependencias
+- Incluir diagrama de estructura de carpetas
+- Documentar modelo de datos actual (Prisma schema)
+- **Fecha inicio:** 13/11/2025
+- **Fecha fin:** 13/11/2025
+- **Responsable:** IA Agent
+
+✅ [x] **Guardar información en memoria**
+- Almacenar contexto del proyecto en memoria del sistema
+- Documentar decisiones arquitectónicas clave
+- Registrar patrones de código identificados
+- **Fecha inicio:** 13/11/2025
+- **Fecha fin:** 13/11/2025
+- **Responsable:** IA Agent
+- **Memorias creadas:** 3 (Contexto proyecto, Estrategia refactorización, Reglas desarrollo)
+
+---
+
+### 🔄 Fase 2: Planificación de la Refactorización
+
+### 2.1 Análisis de Requisitos del MVP
+✅ [x] **Leer y analizar PRD.md completo**
+- Entender todos los requisitos del MVP
+- Identificar módulos prioritarios
+- Comprender flujos de negocio críticos
+- **Fecha inicio:** 13/11/2025
+- **Fecha fin:** 13/11/2025
+- **Responsable:** IA Agent
+
+✅ [x] **Revisar PLANNING.md**
+- Analizar fases de desarrollo propuestas
+- Entender estimaciones de tiempo
+- Identificar dependencias entre tareas
+- **Fecha inicio:** 13/11/2025
+- **Fecha fin:** 13/11/2025
+- **Responsable:** IA Agent
+
+✅ [x] **Estudiar documentos complementarios**
+- Leer "Resumen Modelo de Negocio Neppi vs1.md"
+- Revisar GEMINI.md (reglas del proyecto)
+- Analizar README.md (contexto e historial)
+- **Fecha inicio:** 13/11/2025
+- **Fecha fin:** 13/11/2025
+- **Responsable:** IA Agent
+
+### 2.2 Estrategia de Refactorización
+✅ [x] **Definir enfoque de refactorización**
+- Decidir entre refactorización incremental vs completa
+- Identificar módulos que se pueden reutilizar
+- Determinar qué debe reescribirse desde cero
+- **Fecha inicio:** 13/11/2025
+- **Fecha fin:** 13/11/2025
+- **Responsable:** IA Agent
+- **Decisión:** Refactorización incremental - reutilizar base existente
+
+✅ [x] **Crear resumen-refactorizacion.md**
+- Documentar plan de refactorización detallado
+- Listar módulos a mantener, modificar y crear
+- Definir orden de implementación
+- Estimar tiempos de desarrollo
+- Identificar riesgos y mitigaciones
+- **Fecha inicio:** 13/11/2025
+- **Fecha fin:** 13/11/2025
+- **Responsable:** IA Agent
+
+✅ [x] **Validar estrategia con usuario**
+- Presentar plan de refactorización
+- Solicitar feedback y aprobación
+- Ajustar según comentarios
+- **Fecha inicio:** 13/11/2025
+- **Fecha fin:** 14/11/2025
+- **Responsable:** IA Agent

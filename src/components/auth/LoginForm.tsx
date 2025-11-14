@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store/authStore";
@@ -11,28 +11,40 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { z } from "zod";
 
-// Esquema de validación con Zod
+// Importaciones de React Hook Form y Shadcn Form
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+
+import { getDashboardRouteFor } from "@/lib/utils";
+
+// El esquema de validación de Zod no cambia
 const loginSchema = z.object({
-  email: z.string()
-    .email({ message: "Por favor, ingresa un email válido." }),
-  password: z.string()
-    .min(8, { message: "La contraseña debe tener al menos 8 caracteres." }),
+  email: z.string().email({ message: "Por favor, ingresa un email válido." }),
+  password: z.string().min(8, { message: "La contraseña debe tener al menos 8 caracteres." }),
 });
 
-import { getDashboardRouteFor } from "@/lib/utils"; // Importar la función centralizada
+// Inferimos el tipo de los datos del formulario desde el esquema de Zod
+type LoginFormValues = z.infer<typeof loginSchema>;
 
 /**
  * @component LoginForm
- * @description Formulario de inicio de sesión con manejo de estado, validación y redirección por rol.
+ * @description Formulario de inicio de sesión refactorizado con React Hook Form para una mejor UX de validación.
  * @returns {JSX.Element}
  */
 const LoginForm: React.FC = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [formErrors, setFormErrors] = useState<{ email?: string; password?: string; general?: string } | null>(null);
   const router = useRouter();
   const { data: session, status } = useSession();
-  const { isLoading, error, setIsLoading, setError, reset } = useAuthStore();
+  const { isLoading, error, setIsLoading, setError, reset: resetAuthStore } = useAuthStore();
+
+  // 1. Configuración de React Hook Form
+  const form = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
 
   // Redirigir si ya hay una sesión activa
   useEffect(() => {
@@ -42,67 +54,26 @@ const LoginForm: React.FC = () => {
     }
   }, [status, session, router]);
 
-  const handleInputChange = (setter: (value: string) => void, field: 'email' | 'password') => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setter(e.target.value);
-    if (formErrors && formErrors[field]) {
-      setFormErrors(prev => ({ ...prev, [field]: undefined }));
-    }
-    if (formErrors && formErrors.general) {
-      setFormErrors(prev => ({ ...prev, general: undefined }));
-    }
-    if (error) {
-      setError(null);
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    reset();
-    setFormErrors(null); // Reset form errors on new submission
-
-    // 1. Validación del lado del cliente con Zod
-    const validationResult = loginSchema.safeParse({ email, password });
-    if (!validationResult.success) {
-      const errors: { email?: string; password?: string; general?: string } = {};
-      if (validationResult.error && Array.isArray(validationResult.error.errors)) {
-        validationResult.error.errors.forEach(err => {
-          if (err.path[0] === 'email') errors.email = err.message;
-          if (err.path[0] === 'password') errors.password = err.message;
-        });
-      }
-
-      // Si no se establecieron errores específicos de campo, pero la validación falló, proporciona un mensaje general.
-      if (!errors.email && !errors.password) {
-        errors.general = "Por favor, revisa los campos del formulario.";
-      }
-      setFormErrors(errors);
-      return;
-    }
-
-    // 2. Iniciar el proceso de login
+  // 2. Función de envío del formulario
+  const onSubmit = async (values: LoginFormValues) => {
+    resetAuthStore();
     setIsLoading(true);
+
     const result = await signIn("credentials", {
-      redirect: false, // Manejamos la redirección manualmente
-      email,
-      password,
+      redirect: false,
+      email: values.email,
+      password: values.password,
     });
+
     setIsLoading(false);
 
-    // 3. Manejo del resultado
     if (result?.error) {
-      if (result.error === "No se encontró un usuario con ese email.") {
-        setFormErrors(prev => ({ ...prev, email: result.error }));
-      } else if (result.error === "La contraseña es incorrecta.") {
-        setFormErrors(prev => ({ ...prev, password: result.error }));
-      } else if (result.error === "CredentialsSignin") {
-        // Este es el error genérico de NextAuth.js para credenciales incorrectas
-        setFormErrors(prev => ({ ...prev, general: "Email o contraseña incorrectos. Por favor, inténtalo de nuevo." }));
-      } else {
-        setFormErrors(prev => ({ ...prev, general: result.error }));
-      }
+      // Usamos setError de react-hook-form para mostrar el error en el campo general
+      form.setError("root.serverError", {
+        type: "custom",
+        message: "Email o contraseña incorrectos. Por favor, inténtalo de nuevo.",
+      });
     } else if (result?.ok) {
-      // El `useEffect` de `useSession` se encargará de la redirección.
-      // Forzamos un refresh para que la sesión se actualice inmediatamente.
       router.refresh();
     }
   };
@@ -110,7 +81,7 @@ const LoginForm: React.FC = () => {
   if (status === "loading" || status === "authenticated") {
     return (
       <div className="flex items-center justify-center w-full h-screen">
-        <div className="loader"></div> {/* Un spinner simple */} 
+        <div className="loader"></div>
       </div>
     );
   }
@@ -123,59 +94,77 @@ const LoginForm: React.FC = () => {
           <CardDescription>Inicia sesión para continuar</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit}>
-            <div className="grid w-full items-center gap-4">
-              <div className="flex flex-col space-y-1.5">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="tu@email.com"
-                  value={email}
-                  onChange={handleInputChange(setEmail, 'email')}
-                  disabled={isLoading}
-                />
-                {formErrors?.email && <p className="text-red-500 text-sm mt-1">{formErrors.email}</p>}
-              </div>
-              <div className="flex flex-col space-y-1.5">
-                <Label htmlFor="password">Contraseña</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="********"
-                  value={password}
-                  onChange={handleInputChange(setPassword, 'password')}
-                  disabled={isLoading}
-                />
-                {formErrors?.password && <p className="text-red-500 text-sm mt-1">{formErrors.password}</p>}
-              </div>
-            </div>
-            {formErrors?.general && <p className="text-red-500 text-sm mt-4 text-center">{formErrors.general}</p>}
-            <div className="flex items-center justify-end mt-4">
-                <Link href="/forgot-password" className="text-sm text-purple-600 hover:underline">
-                ¿Olvidaste tu contraseña?
-                </Link>
-            </div>
-            <Button type="submit" className="w-full bg-purple-600 hover:bg-purple-700 mt-6 text-lg py-6" disabled={isLoading}>
-              {isLoading ? (
-                <div className="flex items-center justify-center">
-                  <div className="loader-sm mr-2"></div> Iniciar Sesión
-                </div>
-              ) : (
-                "Iniciar Sesión"
+          {/* 3. Estructura del formulario usando componentes de Shadcn */}
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="email" 
+                        placeholder="tu@email.com" 
+                        {...field} 
+                        disabled={isLoading}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Contraseña</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="password" 
+                        placeholder="********" 
+                        {...field} 
+                        disabled={isLoading}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              {form.formState.errors.root?.serverError && (
+                <p className="text-red-500 text-sm text-center">{form.formState.errors.root.serverError.message}</p>
               )}
-            </Button>
-          </form>
+
+              <div className="flex items-center justify-end">
+                <Link href="/forgot-password" className="text-sm text-purple-600 hover:underline">
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
+
+              <Button type="submit" className="w-full bg-purple-600 hover:bg-purple-700 text-lg py-6" disabled={isLoading}>
+                {isLoading ? (
+                  <div className="flex items-center justify-center">
+                    <div className="loader-sm mr-2"></div> Iniciar Sesión
+                  </div>
+                ) : (
+                  "Iniciar Sesión"
+                )}
+              </Button>
+            </form>
+          </Form>
         </CardContent>
         <CardFooter className="flex flex-col gap-4 pt-6">
-            <div className="text-center text-sm text-gray-600">
-                ¿No tienes una cuenta? Regístrate.
-            </div>
-          <Button variant="outline" className="w-full border-purple-600 text-purple-600 hover:bg-purple-50 hover:text-purple-700" disabled={isLoading}>
-            <Link href="/merchant-onboarding/onboarding" className="w-full">Registrarse como Comercio</Link>
+          <div className="text-center text-sm text-gray-600">
+            ¿No tienes una cuenta? Regístrate.
+          </div>
+          <Button asChild variant="outline" className="w-full border-purple-600 text-purple-600 hover:bg-purple-50 hover:text-purple-700" disabled={isLoading}>
+            <Link href="/merchant-onboarding/onboarding">Registrarse como Comercio</Link>
           </Button>
-          <Button variant="outline" className="w-full border-purple-600 text-purple-600 hover:bg-purple-50 hover:text-purple-700" disabled={isLoading}>
-            <Link href="/customer-onboarding/onboarding" className="w-full">Solicitar línea de crédito (Comprador)</Link>
+          <Button asChild variant="outline" className="w-full border-purple-600 text-purple-600 hover:bg-purple-50 hover:text-purple-700" disabled={isLoading}>
+            <Link href="/customer-onboarding/onboarding">Solicitar línea de crédito (Comprador)</Link>
           </Button>
         </CardFooter>
       </Card>

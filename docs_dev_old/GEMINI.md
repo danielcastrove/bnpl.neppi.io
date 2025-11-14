@@ -28,8 +28,9 @@
 # Reglas Generales del proyecto Google Gemini CLI
 
 ### 🔄 Conciencia y contexto del proyecto
-- ** El promp inicial y las tareas realizadas estaran en el archivo README.md
-- **Siempre lee 'PLANNING.md'** al comienzo de una nueva conversación para comprender la arquitectura, los objetivos, el estilo y las limitaciones del proyecto.
+- **El promp inicial y las tareas realizadas estaran en el archivo 'README.md'**, consultalo cuando sea neceesario o cuandoo se te pida en algun documento o se te solicite 
+- **Como experto en planificación de proyectos**, he consolidado toda la información estratégica de los documentos que hemos desarrollado (Prompt.md, PLANNING.md, TASK.md y README.md) para crear un Documento de Requisitos de Producto (PRD) formal y bien estructurado, de igual manera estos documentos son importantes y no puedes pasarlos por alto ya que debes consulatrlos cuando se te pidan en algun documento o solicitud, este PRD esta en el archivo 'PRD.md', y debes coonsultarlo cada vez que sea necesario consultar información  del proyecto o recordar detalles del mismo. Este PRD servirá como "fuente de información resumida" para ti como agente de inteligencia artificial de programación, para el equipo de desarrollo, diseño y negocio, asegurando que todos tengan una comprensión clara y unificada de lo que se va a construir, para quién y por qué.
+- **Siempre lee 'PRD.md' y 'PLANNING.md'** al comienzo de una nueva conversación para comprender la arquitectura, los objetivos, el estilo y las limitaciones del proyecto.
 - **Marque 'TASK.md'** antes de comenzar una nueva tarea. Si la tarea no aparece en la lista, agréguela con una breve descripción y la fecha de hoy.
 - **Utilice convenciones de nomenclatura, estructura de archivos y patrones de arquitectura coherentes** como se describe en 'PLANNING.md'.
 
@@ -84,6 +85,9 @@
 # Configuración del Proyecto Gemini
 
 ## 1. Resumen del Proyecto
+Neppi es una plataforma FinTech que ofrece líneas de crédito rotativas a empresas. El proceso es altamente automatizado: las empresas solicitantes (compradores) cargan sus documentos fiscales y legales, nuestra plataforma se conecta a un motor de scoring externo para un análisis instantáneo, y se asigna un nivel de crédito y un límite de forma automática.
+
+Los comercios afiliados a la red Neppi pueden vender a crédito a estos compradores evaluados, recibiendo su pago de forma inmediata y dejando la gestión de cobranza a Neppi.
 
 ### Visión del Producto
 Neppi busca convertirse en la plataforma líder de líneas de crédito B2B, potenciando el crecimiento de las PYMEs al ofrecerles una herramienta para vender más, respaldada por un sistema de financiamiento automatizado, gamificado y seguro para sus clientes empresariales.
@@ -94,9 +98,9 @@ El Problema: Las empresas compradoras necesitan flexibilidad para adquirir insum
 La Oportunidad: Crear un ecosistema de crédito B2B donde la asignación de líneas de crédito es instantánea y basada en datos, gracias a un motor de scoring. Esto permite a los compradores obtener una línea de crédito rotativa y flexible, y a los vendedores obtener liquidez inmediata. El modelo de niveles de crédito fomenta el buen comportamiento de pago y aumenta el valor de vida del cliente.
 
 ### Perfiles de Usuario (Personas)
-Ana, Dueña del Comercio (MERCHANT_ADMIN): Su objetivo es simple: vender más. Neppi le permite ofrecer crédito instantáneo a sus clientes sin riesgo, con la confianza de que han sido evaluados por un sistema robusto.
+Ana, Dueña del Comercio (MERCHANT_ADMIN): Su objetivo es simple: vender más y aumenentar su ticket promedio. Neppi le permite ofrecer crédito instantáneo a sus clientes sin riesgo y pagando una inicial, con la confianza de que han sido evaluados por un sistema robusto.
 
-Carlos, Gerente de Compras (CUSTOMER_USER): Su objetivo es gestionar eficientemente el capital de su empresa. Neppi le da una línea de crédito aprobada en minutos para comprar lo que necesita, con planes de pago predecibles. Necesita un portal para ver su límite, su deuda y sus fechas de pago.
+Carlos, Gerente de Compras (CUSTOMER_USER): Su objetivo es gestionar eficientemente el capital de su empresa. Neppi le da una línea de crédito aprobada en minutos para comprar lo que necesita para crecer, con planes de pago predecibles. Necesita un portal para ver su límite, su deuda y sus fechas de pago.
 
 Roberto, Supervisor de Riesgos (NEPPI_ADMIN): Su objetivo es asegurar la salud y el crecimiento de la cartera de créditos. No analiza cada caso manualmente. Su rol es supervisar el rendimiento del motor de scoring automático, gestionar las apelaciones o casos excepcionales que el sistema no pueda resolver, y refinar los parámetros del modelo de riesgo.
 

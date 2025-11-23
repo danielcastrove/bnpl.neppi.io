@@ -1,3 +1,12 @@
+// =====================================================
+// SCHEMA DE BASE DE DATOS - NEPPI BNPL B2B MVP v1.0
+// =====================================================
+// Proyecto: Neppi - Plataforma Buy Now Pay Later B2B
+// Base de Datos: PostgreSQL en Supabase
+// ORM: Prisma
+// Fecha: Noviembre 2025
+// =====================================================
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -7,175 +16,820 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// =====================================================
+// MODELO: User - Usuarios del sistema
+// =====================================================
+/// Tabla de usuarios que pueden ser de Neppi, Comercios o Compradores
+/// Reemplaza las antiguas tablas MerchantUser y CustomerUser
 model User {
-  id            String         @id @default(uuid())
-  email         String         @unique
-  name          String?
-  last_name     String?
-  phone_number  String?        @unique
-  is_active     Boolean        @default(true)
-  last_login    DateTime?
-  ip_created    String?
-  created_at    DateTime       @default(now())
-  updated_at    DateTime       @updatedAt
-  password      String
-  role          Role
-  customerUsers CustomerUser[]
-  merchantUsers MerchantUser[]
+  id String @id @default(uuid())
+
+  // Información básica
+  name         String // Nombre del usuario
+  last_name    String // Apellido del usuario
+  email        String  @unique // Email único en el sistema
+  phone_number String? @unique // Teléfono en formato 584265207594
+  password     String // Contraseña hasheada con bcrypt
+
+  // Tipo de usuario y relaciones con entidades
+  tipouser    TipoUser // Tipo de usuario (NEPPI_ADMIN, MERCHANT_ADMIN, etc.)
+  merchant_id String? // FK a merchants si es usuario de comercio
+  customer_id String? // FK a customers si es usuario de comprador
+  sucursal_id String? // FK a sucursales si está asignado a una sucursal
+  terminal_id String? // FK a terminal si está asignado a una caja
+
+  // Estado y actividad
+  status     UserStatus @default(ACTIVE) // Estado del usuario
+  is_active  Boolean    @default(true) // Usuario activo/inactivo
+  last_login DateTime? // Último inicio de sesión
+
+  // Identificación
+  tipo_doc_identidad TipoDocIdentidad? // J, V, E, P
+  nro_doc_identidad  String? // Número de documento (ej: J408301636)
+
+  // Metadatos de registro
+  procedencia_de_registro ProcedenciaRegistro? // Origen del registro
+  fecha_registro          DateTime             @default(now()) // Fecha de registro
+  ip_registro             String? // IP desde donde se registró
+
+  // Metadatos de eliminación (soft delete)
+  fecha_eliminacion DateTime? // Fecha de eliminación lógica
+  ip_eliminacion    String? // IP desde donde se eliminó
+
+  // Aceptación de términos y condiciones
+  is_acepta_terminos    Boolean   @default(false) // Acepta términos y condiciones
+  fecha_acepta_terminos DateTime? // Fecha de aceptación
+  ip_acepta_terminos    String? // IP de aceptación
+
+  // Suscripción a boletín
+  is_acepta_boletin    Boolean   @default(false) // Acepta recibir boletín
+  fecha_acepta_boletin DateTime? // Fecha de aceptación
+  ip_acepta_boletin    String? // IP de aceptación
+
+  // Ubicación
+  pais   String  @default("Venezuela") // País del usuario
+  ciudad String? // Ciudad (Caracas, Valencia, etc.)
+
+  // Marca especial
+  is_neppi_user Boolean @default(false) // Usuario interno de Neppi
+
+  // Timestamps
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Relaciones
+  merchant             Merchant?                @relation(fields: [merchant_id], references: [id])
+  customer             Customer?                @relation(fields: [customer_id], references: [id])
+  sucursal             Sucursal?                @relation(fields: [sucursal_id], references: [id])
+  terminal             Terminal?                @relation(fields: [terminal_id], references: [id])
+  roles                Role[]                   // Roles asignados al usuario
+  approvedApplications CreditLineApplication[]  @relation("ApprovedBy")
+  conciliatedPayments  Payment[]                @relation("ConciliatedBy")
+  madePayments         Payment[]                @relation("PayBy")
+  passwordResetTokens  PasswordResetToken[]     // Tokens de reseteo de contraseña
 
   @@map("users")
 }
 
+// =====================================================
+// MODELO: Merchant - Comercios/Vendedores
+// =====================================================
+/// Comercios afiliados a Neppi que venden a crédito
 model Merchant {
-  id                String         @id @default(uuid())
-  name              String         @unique
-  rif               String         @unique
-  status            MerchantStatus @default(PENDING)
-  bank_account_info Json?
-  created_at        DateTime       @default(now())
-  updated_at        DateTime       @updatedAt
-  merchantUsers     MerchantUser[]
+  id      String @id @default(uuid())
+  user_id String // FK al usuario MERCHANT_ADMIN
+
+  // Información básica
+  name               String           @unique // Razón social
+  tipo_doc_identidad TipoDocIdentidad // J, V, E, P
+  rif                String           @unique // RIF (ej: J408301636)
+
+  // Estado
+  status MerchantStatus @default(PENDING)
+
+  // Información de contacto
+  direccion_fiscal          String? // Dirección fiscal completa
+  urbanizacion              String? // Urbanización
+  ciudad                    String? // Ciudad
+  estado                    String? // Estado/Provincia
+  pais                      String  @default("Venezuela")
+  codigo_postal             String? // Código postal
+  telefono_empresa          String? // Teléfono fijo
+  telefono_celular_whatsapp String? // Teléfono celular con WhatsApp
+  email                     String? // Email de contacto
+  sitio_web                 String? // Sitio web
+
+  // Constitución
+  fecha_constitucion DateTime? // Fecha de constitución
+  figura_legal       FiguraLegal? // Persona Jurídica, etc.
+  tipo_empresa       TipoEmpresa? // Fabricante, Comercio, etc.
+
+  // Categorización
+  categories_id      String? // FK a categories
+  que_vendes         QueVendes? // Productos, Servicios, etc.
+  tipo_venta         TipoVenta? // Mayor, Detal, etc.
+  descripcion_ventas String?    @db.Text
+
+  // Historial de crédito
+  ha_vendido_en_cuotas_antes        Boolean                   @default(false)
+  actualmente_ofrece_financiamiento Boolean                   @default(false)
+  ha_recibido_financiamiento_antes  HaRecibidoFinanciamiento?
+
+  // Comisiones y cuotas
+  commission_id     Int? // FK a commissions
+  commission_rate   Decimal?          @db.Decimal(5, 4) // ej: 0.0500 = 5%
+  nro_cuotas_fijas  NroCuotasFijas    @default(TRES)
+  frecuencia_cuotas FrecuenciaCuotas?
+
+  // Información tributaria
+  is_agente_retencion         Boolean  @default(false)
+  porcent_retencion_islr      Decimal? @db.Decimal(5, 2)
+  porcent_retencion_iva       Decimal? @db.Decimal(5, 2)
+  porcent_retencion_municipio Decimal? @db.Decimal(5, 2)
+
+  // Información financiera
+  monto_ingresos_promedio_onboarding Decimal? @db.Decimal(12, 2)
+  monto_egresos_promedio_onboarding  Decimal? @db.Decimal(12, 2)
+  monto_utilidad_promedio_onboarding Decimal? @db.Decimal(12, 2)
+
+  // Información estructurada en JSON
+  bank_account_info        Json? // Cuentas bancarias
+  socios_info              Json? // Información de socios
+  persona_contacto_info    Json? // Personas de contacto
+  representante_legal_info Json? // Representante legal
+  documents                Json? // Documentos: {fileName, url_supabase}
+
+  // Metadatos
+  fecha_registro    DateTime  @default(now())
+  ip_registro       String?
+  fecha_eliminacion DateTime?
+  ip_eliminacion    String?
+
+  // Aceptaciones
+  is_acepta_terminos           Boolean   @default(false)
+  fecha_acepta_terminos        DateTime?
+  ip_acepta_terminos           String?
+  is_acepta_boletin            Boolean   @default(false)
+  fecha_acepta_boletin         DateTime?
+  ip_acepta_boletin            String?
+  is_acepta_declaracion_jurada Boolean   @default(false)
+  fecha_declaracion_jurada     DateTime?
+  ip_declaracion_jurada        String?
+
+  // Timestamps
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Relaciones
+  category          Category?          @relation(fields: [categories_id], references: [id])
+  commission        Commission?        @relation(fields: [commission_id], references: [id])
+  users             User[]
   purchases         Purchase[]
+  sucursales        Sucursal[]
+  roles             Role[]
+  customerMerchants CustomerMerchant[]
+
+  @@map("merchants")
 }
 
+// =====================================================
+// MODELO: Customer - Empresas compradoras
+// =====================================================
+/// Empresas con línea de crédito para comprar a los comercios
 model Customer {
-  id                     String                  @id @default(uuid())
-  name                   String                  @unique
-  rif                    String                  @unique
-  credit_level           CreditLevel
-  credit_limit           Decimal                 @db.Decimal(10, 2)
-  available_credit       Decimal                 @db.Decimal(10, 2)
-  created_at             DateTime                @default(now())
-  updated_at             DateTime                @updatedAt
+  id      String @id @default(uuid())
+  user_id String // FK al usuario CUSTOMER_ADMIN
+
+  // Información básica
+  name               String           @unique // Razón social
+  tipo_doc_identidad TipoDocIdentidad // J, V, E, P
+  rif                String           @unique // RIF (ej: J408301636)
+
+  // Línea de crédito
+  level_id         String? // FK a level
+  credit_limit     Decimal  @default(0) @db.Decimal(12, 2) // USD
+  available_credit Decimal  @default(0) @db.Decimal(12, 2) // USD
+  credit_inicial   Decimal? @db.Decimal(5, 2) // % inicial
+
+  // Scoring
+  scoring_response   Json? // Respuesta API scoring
+  nro_credit_scoring String? // Número de scoring
+  status_scoring     String? // Aprobado/Revisar/Rechazado
+  status_line_credit StatusLineCredit @default(PENDING)
+
+  // Estado
+  status CustomerStatus @default(PENDING)
+
+  // Información de contacto
+  direccion_fiscal          String?
+  urbanizacion              String?
+  ciudad                    String?
+  estado                    String?
+  pais                      String  @default("Venezuela")
+  codigo_postal             String?
+  telefono_empresa          String?
+  telefono_celular_whatsapp String?
+  email                     String?
+  sitio_web                 String?
+
+  // Constitución
+  fecha_constitucion DateTime?
+  figura_legal       FiguraLegal?
+  tipo_empresa       TipoEmpresa?
+
+  // Categorización
+  categories_id      String?
+  que_vendes         QueVendes?
+  tipo_venta         TipoVenta?
+  descripcion_ventas String?    @db.Text
+
+  // Historial de crédito
+  ha_tenido_linea_compra_antes     Boolean                   @default(false)
+  ha_recibido_financiamiento_antes HaRecibidoFinanciamiento?
+  que_necesita_comprar             String?                   @db.Text
+
+  // Información tributaria
+  is_agente_retencion         Boolean  @default(false)
+  porcent_retencion_islr      Decimal? @db.Decimal(5, 2)
+  porcent_retencion_iva       Decimal? @db.Decimal(5, 2)
+  porcent_retencion_municipio Decimal? @db.Decimal(5, 2)
+
+  // Información financiera
+  monto_ingresos_promedio_onboarding Decimal? @db.Decimal(12, 2)
+  monto_egresos_promedio_onboarding  Decimal? @db.Decimal(12, 2)
+  monto_utilidad_promedio_onboarding Decimal? @db.Decimal(12, 2)
+
+  // Información estructurada en JSON
+  bank_account_info        Json?
+  socios_info              Json?
+  persona_contacto_info    Json?
+  representante_legal_info Json?
+  documents                Json?
+
+  // Metadatos
+  fecha_registro    DateTime  @default(now())
+  ip_registro       String?
+  fecha_eliminacion DateTime?
+  ip_eliminacion    String?
+
+  // Aceptaciones
+  is_acepta_terminos           Boolean   @default(false)
+  fecha_acepta_terminos        DateTime?
+  ip_acepta_terminos           String?
+  is_acepta_boletin            Boolean   @default(false)
+  fecha_acepta_boletin         DateTime?
+  ip_acepta_boletin            String?
+  is_acepta_declaracion_jurada Boolean   @default(false)
+  fecha_declaracion_jurada     DateTime?
+  ip_declaracion_jurada        String?
+
+  // Timestamps
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Relaciones
+  level                  Level?                  @relation(fields: [level_id], references: [id])
+  category               Category?               @relation(fields: [categories_id], references: [id])
+  users                  User[]
   creditLineApplications CreditLineApplication[]
-  customerUsers          CustomerUser[]
   purchases              Purchase[]
+  roles                  Role[]
+  customerMerchants      CustomerMerchant[]
+
+  @@map("customers")
 }
 
+// =====================================================
+// MODELO: CreditLineApplication - Solicitudes de crédito
+// =====================================================
+/// Registro de solicitudes de línea de crédito de compradores
 model CreditLineApplication {
-  id                    String            @id @default(uuid())
-  customer_id           String
-  status                ApplicationStatus @default(PENDING)
-  documents             Json?
-  submitted_at          DateTime          @default(now())
-  processed_at          DateTime?
-  approved_credit_limit Decimal?          @db.Decimal(10, 2)
-  created_at            DateTime          @default(now())
-  updated_at            DateTime          @updatedAt
-  customer              Customer          @relation(fields: [customer_id], references: [id])
+  id          String @id @default(uuid())
+  customer_id String // FK a customers
+
+  // Estado y documentos
+  status           ApplicationStatus @default(IN_REVIEW)
+  documents        Json? // {fileName, url_supabase}
+  scoring_response Json? // Respuesta API scoring
+
+  // Nivel asignado
+  level_id String? // FK a level
+
+  // Aprobación
+  approved_by String? // FK a users (NEPPI_ADMIN)
+
+  // Fechas
+  submitted_at DateTime  @default(now()) // Envío formulario
+  processed_at DateTime? // Aprobación/Rechazo
+
+  // Timestamps
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Relaciones
+  customer       Customer @relation(fields: [customer_id], references: [id])
+  level          Level?   @relation(fields: [level_id], references: [id])
+  approvedByUser User?    @relation("ApprovedBy", fields: [approved_by], references: [id])
+
+  @@map("credit_line_applications")
 }
 
-model MerchantUser {
-  user_id     String
-  merchant_id String
-  role        MerchantRole
-  created_at  DateTime     @default(now())
-  updated_at  DateTime     @updatedAt
-  merchant    Merchant     @relation(fields: [merchant_id], references: [id])
-  user        User         @relation(fields: [user_id], references: [id])
-
-  @@id([user_id, merchant_id])
-}
-
-model CustomerUser {
-  user_id     String
-  customer_id String
-  role        CustomerRole
-  created_at  DateTime     @default(now())
-  updated_at  DateTime     @updatedAt
-  customer    Customer     @relation(fields: [customer_id], references: [id])
-  user        User         @relation(fields: [user_id], references: [id])
-
-  @@id([user_id, customer_id])
-}
-
+// =====================================================
+// MODELO: Purchase - Ventas/Compras
+// =====================================================
+/// Registro de ventas realizadas con línea de crédito
 model Purchase {
-  id                         String         @id @default(uuid())
-  customer_id                String
-  merchant_id                String
-  amount                     Decimal        @db.Decimal(10, 2)
-  initial_payment_percentage Decimal        @db.Decimal(5, 2)
-  initial_payment_amount     Decimal        @db.Decimal(10, 2)
-  remaining_amount           Decimal        @db.Decimal(10, 2)
-  status                     PurchaseStatus @default(PENDING)
-  purchase_date              DateTime       @default(now())
-  created_at                 DateTime       @default(now())
-  updated_at                 DateTime       @updatedAt
-  installments               Installment[]
-  customer                   Customer       @relation(fields: [customer_id], references: [id])
-  merchant                   Merchant       @relation(fields: [merchant_id], references: [id])
+  id          String @id @default(uuid())
+  customer_id String // FK a customers
+  merchant_id String // FK a merchants
+
+  // Montos en ambas monedas
+  total_amount_bs  Decimal @db.Decimal(18, 2)
+  total_amount_usd Decimal @db.Decimal(12, 2)
+
+  // Desglose de pagos
+  initial_payment_percentage Decimal @db.Decimal(5, 2)
+  initial_payment_usd        Decimal @db.Decimal(12, 2)
+  financed_amount_usd        Decimal @db.Decimal(12, 2)
+  unfinanced_amount_usd      Decimal @db.Decimal(12, 2)
+
+  // Configuración
+  tasa_bcv          Decimal          @db.Decimal(12, 4) // Tasa BCV
+  credit_line       CreditLine       @default(PYME)
+  cantidad_cuotas   Int
+  frecuencia_cuotas FrecuenciaCuotas
+
+  // Comisión
+  pay_percentage_merchant Decimal @db.Decimal(5, 4)
+
+  // Estado y fechas
+  status        PurchaseStatus @default(PENDING_ACCEPTANCE)
+  purchase_date DateTime       @default(now())
+
+  // Timestamps
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Relaciones
+  customer     Customer      @relation(fields: [customer_id], references: [id])
+  merchant     Merchant      @relation(fields: [merchant_id], references: [id])
+  installments Installment[]
+
+  @@map("purchases")
 }
 
+// =====================================================
+// MODELO: Installment - Cuotas de cada compra
+// =====================================================
+/// Cuotas de pago de una compra
 model Installment {
-  id                 String            @id @default(uuid())
-  purchase_id        String
-  amount             Decimal           @db.Decimal(10, 2)
-  due_date           DateTime
-  status             InstallmentStatus @default(PENDING)
+  id          String @id @default(uuid())
+  purchase_id String // FK a purchases
+
+  // Número de cuota (0 = inicial, 1, 2, 3...)
   installment_number Int
-  created_at         DateTime          @default(now())
-  updated_at         DateTime          @updatedAt
-  purchase           Purchase          @relation(fields: [purchase_id], references: [id])
-  payments           Payment[]
+
+  // Montos en ambas monedas
+  amount_usd Decimal @db.Decimal(12, 2)
+  amount_bs  Decimal @db.Decimal(18, 2)
+
+  // Fecha y estado
+  due_date DateTime
+  status   InstallmentStatus @default(PENDING)
+
+  // Timestamps
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Relaciones
+  purchase Purchase  @relation(fields: [purchase_id], references: [id])
+  payments Payment[]
+
+  @@map("installments")
 }
 
+// =====================================================
+// MODELO: Payment - Pagos realizados
+// =====================================================
+/// Registro de pagos conciliados
 model Payment {
-  id             String      @id @default(uuid())
-  installment_id String
-  amount         Decimal     @db.Decimal(10, 2)
-  payment_date   DateTime    @default(now())
-  method         String?
-  transaction_id String?
-  created_at     DateTime    @default(now())
-  updated_at     DateTime    @updatedAt
-  installment    Installment @relation(fields: [installment_id], references: [id])
+  id             String @id @default(uuid())
+  installment_id String // FK a installments
+
+  // Montos
+  amount_paid_bs  Decimal @db.Decimal(18, 2)
+  amount_paid_usd Decimal @db.Decimal(12, 2)
+  tasa_bcv        Decimal @db.Decimal(12, 4)
+
+  // Información del pago
+  divisa           Divisa
+  pay_method       PayMethod
+  payment_date     DateTime
+  reference_number String?
+  voucher_url      String? // URL Supabase Storage
+  status           PaymentStatus @default(PENDING_BANK)
+
+  // Referencias de usuarios
+  conciliated_by String? // FK a users (quien concilió)
+  pay_by         String? // FK a users (quien pagó)
+
+  // Timestamps
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Relaciones
+  installment       Installment @relation(fields: [installment_id], references: [id])
+  conciliatedByUser User?       @relation("ConciliatedBy", fields: [conciliated_by], references: [id])
+  payByUser         User?       @relation("PayBy", fields: [pay_by], references: [id])
+
+  @@map("payments")
 }
 
-enum Role {
-  NEPPI_ADMIN
-  MERCHANT_ADMIN
-  CUSTOMER_ADMIN
+// =====================================================
+// MODELO: Level - Niveles de gamificación
+// =====================================================
+/// Niveles de crédito (Bronce, Plata, Oro, Platino)
+model Level {
+  id String @id @default(uuid())
+
+  // Información
+  name        String  @unique // Bronce, Plata, Oro, Platino
+  description String? @db.Text
+
+  // Configuración
+  credit_inicial   Decimal        @db.Decimal(5, 2) // % inicial
+  credit_limit     Decimal        @db.Decimal(12, 2) // USD
+  nro_cuotas_fijas NroCuotasFijas @default(TRES)
+  credit_line      CreditLine     @default(PYME)
+  status           LevelStatus    @default(ACTIVE)
+
+  // Relaciones
+  customers              Customer[]
+  creditLineApplications CreditLineApplication[]
+
+  @@map("level")
 }
 
+// =====================================================
+// MODELO: Modulo - Módulos del sistema
+// =====================================================
+/// Módulos para control de permisos granulares
+model Modulo {
+  id          String         @id @default(uuid())
+  name        String // "Nueva Venta", "Gestionar Usuarios"
+  description String?        @db.Text
+  tipouser    TipoUserModulo // MERCHANT_EXTRA, CUSTOMER_EXTRA, NEPPI_EXTRA
+
+  roles Role[]
+
+  @@map("modulo")
+}
+
+// =====================================================
+// MODELO: Role - Roles y permisos
+// =====================================================
+/// Sistema de roles dinámico para usuarios EXTRA
+model Role {
+  id          String  @id @default(uuid())
+  name        String // "Cajero", "Supervisor", "Comprador"
+  description String? @db.Text
+  user_id     String // FK a users
+  merchant_id String? // FK a merchants (nullable)
+  customer_id String? // FK a customers (nullable)
+  is_neppi    Boolean @default(false) // Rol de Neppi
+  modulo_id   String // FK a modulo
+
+  // Relaciones
+  user     User      @relation(fields: [user_id], references: [id])
+  merchant Merchant? @relation(fields: [merchant_id], references: [id])
+  customer Customer? @relation(fields: [customer_id], references: [id])
+  modulo   Modulo    @relation(fields: [modulo_id], references: [id])
+
+  @@map("roles")
+}
+
+// =====================================================
+// MODELO: Sucursal - Sucursales de comercios
+// =====================================================
+/// Sucursales de los comercios
+model Sucursal {
+  id          String  @id @default(uuid())
+  merchant_id String // FK a merchants
+  name        String // "Sucursal Principal"
+  address     String? @db.Text
+  description String? @db.Text
+
+  // Relaciones
+  merchant  Merchant   @relation(fields: [merchant_id], references: [id])
+  users     User[]
+  terminals Terminal[]
+
+  @@map("sucursales")
+}
+
+// =====================================================
+// MODELO: Terminal - Cajas/Terminales POS
+// =====================================================
+/// Cajas o terminales de punto de venta
+model Terminal {
+  id          String  @id @default(uuid())
+  sucursal_id String // FK a sucursales
+  name        String // "Caja 1"
+  description String? @db.Text
+
+  // Relaciones
+  sucursal Sucursal @relation(fields: [sucursal_id], references: [id])
+  users    User[]
+
+  @@map("terminal")
+}
+
+// =====================================================
+// MODELO: Parametros - Parámetros del sistema
+// =====================================================
+/// Parámetros globales del sistema
+model Parametros {
+  id                     Int     @id @default(autoincrement())
+  tasa_bcv               Decimal @db.Decimal(12, 4) // Tasa BCV
+  credit_days            Int // Días de crédito (15)
+  cant_installments      Int // Cuotas máximas (3)
+  credit_days_food       Int // Días para alimentos (7)
+  cant_installments_food Int // Cuotas para alimentos (3)
+
+  @@map("parametros")
+}
+
+// =====================================================
+// MODELO: Commission - Configuración de comisiones
+// =====================================================
+/// Comisiones por categoría
+model Commission {
+  id              Int                @id @default(autoincrement())
+  commission_rate Decimal            @db.Decimal(5, 4) // 0.0500 = 5%
+  category        CommissionCategory
+
+  merchants Merchant[]
+
+  @@map("commissions")
+}
+
+// =====================================================
+// MODELO: Category - Categorías de negocios
+// =====================================================
+/// Categorías y subcategorías de negocios
+model Category {
+  id             String  @id @default(uuid())
+  name           String // Nombre de la categoría
+  description    String? @db.Text
+  categories_id  String? // FK a categories (para subcategorías)
+  is_subcategory Boolean @default(false)
+
+  // Relaciones
+  parentCategory Category?  @relation("CategorySubcategories", fields: [categories_id], references: [id])
+  subcategories  Category[] @relation("CategorySubcategories")
+  merchants      Merchant[]
+  customers      Customer[]
+
+  @@map("categories")
+}
+
+// =====================================================
+// MODELO: CustomerMerchant - Relación histórica
+// =====================================================
+/// Relación histórica entre comprador y vendedor
+model CustomerMerchant {
+  id                   String   @id @default(uuid())
+  merchant_id          String // FK a merchants
+  customer_id          String // FK a customers
+  fecha_primera_compra DateTime // Primera compra
+
+  // Relaciones
+  merchant Merchant @relation(fields: [merchant_id], references: [id])
+  customer Customer @relation(fields: [customer_id], references: [id])
+
+  @@map("customer_merchant")
+}
+
+// =====================================================
+// ENUMS - Enumeraciones del sistema
+// =====================================================
+
+/// Tipo de usuario en el sistema
+enum TipoUser {
+  NEPPI_ADMIN // Administrador de Neppi
+  NEPPI_EXTRA // Usuario extra de Neppi
+  MERCHANT_ADMIN // Administrador de comercio
+  MERCHANT_EXTRA // Usuario extra de comercio (cajero, supervisor)
+  CUSTOMER_ADMIN // Administrador de comprador
+  CUSTOMER_EXTRA // Usuario extra de comprador (comprador, finanzas)
+}
+
+/// Estado del usuario
+enum UserStatus {
+  ACTIVE // Usuario activo
+  PAUSED // Usuario pausado temporalmente
+  INACTIVE // Usuario inactivo
+  SUSPENDED // Usuario suspendido
+}
+
+/// Tipo de documento de identidad
+enum TipoDocIdentidad {
+  J // Jurídico (empresa)
+  V // Venezolano (persona natural)
+  E // Extranjero
+  P // Pasaporte
+}
+
+/// Procedencia del registro
+enum ProcedenciaRegistro {
+  Sitio_Web // Sitio web público
+  App_Web // Aplicación web
+  Admin_Dashboard // Dashboard administrativo
+  App_Movil // Aplicación móvil
+  Api_Rest_Neppi // API REST de Neppi
+  Api_Rest_Aliado // API REST de aliado
+}
+
+/// Estado del comercio
 enum MerchantStatus {
-  PENDING
-  APPROVED
-  REJECTED
+  PENDING // Pendiente de aprobación
+  APPROVED // Aprobado
+  REJECTED // Rechazado
+  PAUSED // Pausado
+  CANCELED // Cancelado
+  INACTIVE // Inactivo
 }
 
-enum CreditLevel {
-  BRONZE
-  SILVER
-  GOLD
-  PLATINUM
+/// Estado del comprador
+enum CustomerStatus {
+  PENDING // Pendiente de aprobación
+  APPROVED // Aprobado
+  REJECTED // Rechazado
+  PAUSED // Pausado
+  CANCELED // Cancelado
+  INACTIVE // Inactivo
 }
 
+/// Estado de la línea de crédito
+enum StatusLineCredit {
+  PENDING // Pendiente
+  IN_REVIEW // En revisión
+  APPROVED // Aprobado
+  REJECTED // Rechazado
+  PAUSED // Pausado
+  CANCELED // Cancelado
+}
+
+/// Estado de la solicitud de crédito
 enum ApplicationStatus {
-  PENDING
-  APPROVED
-  REJECTED
+  IN_REVIEW // En revisión
+  APPROVED // Aprobado
+  REJECTED // Rechazado
+  PAUSED // Pausado
+  CANCELED // Cancelado
 }
 
-enum MerchantRole {
-  ADMIN
-  OPERATOR
-  VIEWER
+/// Figura legal de la empresa
+enum FiguraLegal {
+  Persona_Juridica // Persona jurídica
+  Emprendedor_Firma_Personal // Emprendedor con firma personal
+  Emprendedor_RIF // Emprendedor solo con RIF
 }
 
-enum CustomerRole {
-  ADMIN
-  FINANCE
-  BUYER
+/// Tipo de empresa
+enum TipoEmpresa {
+  Fabricante // Fabricante
+  Productor // Productor
+  Distribuidora // Distribuidora
+  Mayorista // Mayorista
+  Comercio // Comercio
+  Restaurant // Restaurant
+  Supermercado // Supermercado
+  Abasto // Abasto
+  Panaderia // Panadería
+  Farmacia // Farmacia
 }
 
+/// Qué vende la empresa
+enum QueVendes {
+  Productos // Productos
+  Servicios // Servicios
+  Productos_Servicios // Productos y servicios
+}
+
+/// Tipo de venta
+enum TipoVenta {
+  Mayor // Al mayor
+  Detal // Al detal
+  Mayor_Detal // Mayor y detal
+}
+
+/// Número de cuotas fijas
+enum NroCuotasFijas {
+  UNO // 1 cuota
+  DOS // 2 cuotas
+  TRES // 3 cuotas
+}
+
+/// Ha recibido financiamiento antes
+enum HaRecibidoFinanciamiento {
+  Si_de_mi_Proveedor // Sí, de mi proveedor
+  Si_de_un_Banco // Sí, de un banco
+  Si_de_un_Prestamista // Sí, de un prestamista
+  No // No ha recibido
+}
+
+/// Frecuencia de cuotas
+enum FrecuenciaCuotas {
+  QUINCENAL // Quincenal (cada 15 días)
+  SEMANAL // Semanal (cada 7 días)
+}
+
+/// Estado de la compra/venta
 enum PurchaseStatus {
-  PENDING
-  COMPLETED
-  CANCELLED
+  PENDING_ACCEPTANCE // Pendiente de aceptación
+  COMPLETED // Completada
+  CANCELLED // Cancelada
 }
 
+/// Estado de la cuota
 enum InstallmentStatus {
-  PENDING
-  PAID
-  OVERDUE
+  PENDING // Pendiente de pago
+  IN_CONCILIATION // En conciliación
+  PAID // Pagada
+  OVERDUE // Vencida
+}
+
+/// Divisa del pago
+enum Divisa {
+  USD // Dólares estadounidenses
+  BS // Bolívares
+}
+
+/// Método de pago
+enum PayMethod {
+  Transferencia // Transferencia bancaria
+  Pago_Movil // Pago móvil
+  Deposito_Bs // Depósito en cuenta Bs
+  Deposito_USD // Depósito en cuenta USD
+  Debito_Inmediato // Débito inmediato
+}
+
+/// Estado del pago
+enum PaymentStatus {
+  PENDING_BANK // Pendiente validación bancaria
+  PENDING_CUSTOMER // Pendiente aprobación del comprador
+  PENDING_MERCHANT // Pendiente aprobación del comercio
+  PENDING_NEPPI // Pendiente revisión de Neppi
+  COMPLETED // Pago completado
+  CANCELLED // Pago cancelado
+  REJECTED // Pago rechazado
+}
+
+/// Tipo de línea de crédito
+enum CreditLine {
+  PYME // Línea de crédito PYME
+}
+
+/// Estado del nivel de crédito
+enum LevelStatus {
+  ACTIVE // Nivel activo
+  INACTIVE // Nivel inactivo
+}
+
+/// Tipo de usuario para módulos
+enum TipoUserModulo {
+  MERCHANT_EXTRA // Usuario extra de comercio
+  CUSTOMER_EXTRA // Usuario extra de comprador
+  NEPPI_EXTRA // Usuario extra de Neppi
+}
+
+/// Categoría de comisión
+enum CommissionCategory {
+  ALIMENTOS // Alimentos y bebidas
+  RESTAURANTES // Restaurantes
+  TECNOLOGIA // Tecnología
+  FERRETERIA // Ferretería
+  SERVICIOS // Servicios
+  COMERCIOS // Comercios generales
+}
+
+// =====================================================
+// MODELO: PasswordResetToken - Tokens para reseteo de contraseña
+// =====================================================
+/// Tabla para gestionar tokens de recuperación de contraseña
+/// Los tokens expiran después de 1 hora por seguridad
+model PasswordResetToken {
+  id         String   @id @default(uuid())
+  user_id    String   // FK a users
+  token      String   @unique // Token único para reseteo (UUID)
+  expires_at DateTime // Fecha y hora de expiración (1 hora desde creación)
+  created_at DateTime @default(now())
+  
+  // Relación con User
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  
+  @@index([token])
+  @@index([user_id])
+  @@map("password_reset_tokens")
 }

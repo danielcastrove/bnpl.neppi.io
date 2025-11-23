@@ -6,11 +6,11 @@ async function main() {
   try {
     const adminUser = await prisma.user.findUnique({
       where: { email: 'daniel@neppi.io' },
-      select: { email: true, role: true },
+      select: { email: true, tipouser: true },
     });
 
     if (adminUser) {
-      console.log(`User: ${adminUser.email}, Role: ${adminUser.role}`);
+      console.log(`User: ${adminUser.email}, TipoUser: ${adminUser.tipouser}`);
     } else {
       console.log('Admin user not found.');
     }

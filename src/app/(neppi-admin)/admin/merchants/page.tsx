@@ -6,14 +6,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MerchantStatus } from "@prisma/client";
-import DashboardLayout from "@/components/layout/DashboardLayout"; // Importar el layout
+import DashboardLayout from "@/components/layout/DashboardLayout";
+import { isNeppiAdmin } from "@/types";
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
 export default function AdminMerchantsPage() {
   const { data: session, status } = useSession();
   const { data: merchants, error, mutate } = useSWR(
-    session?.user?.role === "NEPPI_ADMIN" ? "/api/v1/admin/merchants" : null,
+    session?.user?.tipouser && isNeppiAdmin(session.user.tipouser) ? "/api/v1/admin/merchants" : null,
     fetcher
   );
 
@@ -58,7 +59,7 @@ export default function AdminMerchantsPage() {
     );
   }
 
-  if (status === "unauthenticated" || session?.user?.role !== "NEPPI_ADMIN") {
+  if (status === "unauthenticated" || !session?.user?.tipouser || !isNeppiAdmin(session.user.tipouser)) {
     return (
       <DashboardLayout>
         <Card className="w-full">

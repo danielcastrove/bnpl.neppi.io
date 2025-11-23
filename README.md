@@ -359,7 +359,6 @@ Esta sección se actualizará a medida que se completen los módulos principales
 Para levantar el entorno de desarrollo:
 
 1. Clona el repositorio.
-
 2. Instala las dependencias:
 
 npm install
@@ -375,3 +374,81 @@ npx prisma migrate dev
 npm run dev
 
 6. Abre http://localhost:3000 en tu navegador para ver la aplicación.
+
+---
+
+## 📦 Módulos Desarrollados Recientes
+
+### ✅ Módulo 0: Plataforma y Autenticación (60% Completado - 21/11/2025)
+
+#### **Sub-módulo: Landing/Home Page** ✅
+- **MarketingSection.tsx** refactorizado con diseño FinTech 2025
+  - Hero section con gradientes modernos y elementos decorativos
+  - Cards glassmorphism para Vendedores y Compradores
+  - Stats/beneficios clave con iconos de Lucide
+  - Efectos visuales: grid pattern, círculos blur, líneas diagonales
+  - Footer mejorado con badges profesionales
+- Diseño responsive (mobile-first)
+- Decisión estratégica: Mantener login en home para MVP (simplicidad)
+
+#### **Sub-módulo: Login** ✅
+- **LoginForm.tsx** mejorado con estándares FinTech 2025
+  - Toggle mostrar/ocultar contraseña (Eye/EyeOff de Lucide)
+  - Validación con Zod + React-Hook-Form
+  - Gradientes modernos en título y botón
+  - Error box con diseño sutil
+  - Loader animado (Lucide Loader2)
+  - Accesibilidad mejorada (aria-labels)
+  - Botones de registro diferenciados por color (purple para Merchant, indigo para Customer)
+
+#### **Sub-módulo: Recuperación de Contraseña** ✅
+- **Base de datos:** Tabla `password_reset_tokens` creada
+  - Relación bidireccional con User
+  - Token UUID + expiración (1 hora)
+  - Índices optimizados
+  
+- **Backend - API Routes:**
+  - `/api/v1/auth/forgot-password` (POST): Solicitud de recuperación
+    - Validación Zod
+    - Generación token UUID
+    - Limpieza de tokens previos
+    - Envío de email (simulado para MVP)
+    - Respuesta genérica por seguridad
+  - `/api/v1/auth/reset-password` (POST): Reseteo de contraseña
+    - Validación robusta (min 8 chars, mayúscula, minúscula, número)
+    - Verificación token no expirado
+    - Hash bcrypt
+    - Eliminación de token usado
+
+- **Frontend - Páginas:**
+  - `/forgot-password/page.tsx` refactorizado:
+    - Diseño FinTech 2025 con iconos Mail y CheckCircle
+    - Vista de éxito con instrucciones claras
+    - Conexión con API real
+  - `/reset-password/[token]/page.tsx` creado:
+    - Validación formato UUID en useEffect
+    - Doble toggle Eye/EyeOff (nueva contraseña + confirmar)
+    - Requisitos de contraseña visibles
+    - Estados: validando, token inválido, formulario, éxito
+    - Redirección automática a login tras 3 segundos
+
+- **Servicio de Email:**
+  - `src/lib/email/sendResetPasswordEmail.ts`
+  - Simulación con console.log (MVP)
+  - Template HTML profesional preparado para integración futura (Resend, SendGrid, AWS SES)
+
+#### **Archivos Creados/Modificados en esta sesión:**
+- `prisma/schema.prisma` (modelo PasswordResetToken + relación)
+- `src/components/auth/MarketingSection.tsx` (refactorizado - 162 líneas)
+- `src/components/auth/LoginForm.tsx` (mejorado - 227 líneas)
+- `src/app/(auth)/forgot-password/page.tsx` (refactorizado - 188 líneas)
+- `src/app/(auth)/reset-password/[token]/page.tsx` (nuevo - ~400 líneas)
+- `src/app/api/v1/auth/forgot-password/route.ts` (nuevo - ~120 líneas)
+- `src/app/api/v1/auth/reset-password/route.ts` (nuevo - ~140 líneas)
+- `src/lib/email/sendResetPasswordEmail.ts` (nuevo - ~180 líneas)
+
+#### **Pendiente para completar Módulo 0:**
+- Sub-tarea 0.4.6: Registro y Onboarding de Comprador (separar registro del wizard)
+- Sub-tarea 0.4.7: Registro y Onboarding de Vendedor (separar registro del wizard)
+- Sub-tarea 0.4.8: Middleware y Protección de Rutas (revisión completa)
+- Sub-tarea 0.4.9: Testing E2E y UX Final (todos los flujos)

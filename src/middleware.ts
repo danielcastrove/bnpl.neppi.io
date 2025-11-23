@@ -2,7 +2,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
-import { getDashboardRouteFor } from './lib/utils'; // Importar la función centralizada
+import { getDashboardRoute } from './types';
+import { TipoUser } from '@prisma/client';
 
 export async function middleware(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
@@ -19,8 +20,8 @@ export async function middleware(req: NextRequest) {
   // Si el usuario está autenticado
   if (token) {
     // Y trata de acceder a la página de login (o cualquier ruta pública), redirigir al dashboard
-    if (isPublicRoute) {
-      const dashboardUrl = getDashboardRouteFor(token.role as string);
+    if (isPublicRoute && token.tipouser) {
+      const dashboardUrl = getDashboardRoute(token.tipouser as TipoUser);
       return NextResponse.redirect(new URL(dashboardUrl, req.url));
     }
   } 

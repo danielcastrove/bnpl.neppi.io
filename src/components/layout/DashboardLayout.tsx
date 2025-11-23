@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"; // Added Card imports
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MenuIcon, UserCircleIcon } from "lucide-react";
+import { isNeppiAdmin, isMerchantUser, isCustomerUser } from "@/types";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -20,20 +21,22 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const pathname = usePathname();
 
   const getNavLinks = () => {
-    if (session?.user?.role === "NEPPI_ADMIN") {
+    if (!session?.user?.tipouser) return [];
+    
+    if (isNeppiAdmin(session.user.tipouser)) {
       return [
         { href: "/admin/merchants", label: "Gestión de Comercios" },
         // Agrega más enlaces para NEPPI_ADMIN
       ];
-    } else if (session?.user?.role === "MERCHANT_ADMIN") {
+    } else if (isMerchantUser(session.user.tipouser)) {
       return [
         { href: "/merchant-dashboard", label: "Mi Comercio" },
-        // Agrega más enlaces para MERCHANT_ADMIN
+        // Agrega más enlaces para MERCHANT
       ];
-    } else if (session?.user?.role === "CUSTOMER_ADMIN" || session?.user?.role === "CUSTOMER_FINANCE" || session?.user?.role === "CUSTOMER_BUYER") {
+    } else if (isCustomerUser(session.user.tipouser)) {
       return [
         { href: "/customer-dashboard", label: "Mi Línea de Crédito" },
-        // Agrega más enlaces para CUSTOMER_USER
+        // Agrega más enlaces para CUSTOMER
       ];
     }
     return [];

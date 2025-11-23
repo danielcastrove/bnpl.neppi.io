@@ -1,3 +1,8 @@
+/**
+ * API Route: Credit Line Applications
+ * Maneja solicitudes de líneas de crédito para compradores (Customer Onboarding)
+ */
+
 import { NextResponse } from "next/server";
 import { customerOnboardingSchema } from "@/lib/schemas/customer-onboarding";
 import { getCreditScore } from "@/lib/scoring-api-service";
@@ -22,59 +27,69 @@ export async function POST(request: Request) {
     const data = validationResult.data;
 
     // 1. Guardar la solicitud en la base de datos (tabla credit_line_applications)
+    // Nota: El customer se crea como placeholder sin nivel asignado aún
     const newApplication = await prisma.creditLineApplication.create({
       data: {
         customer: {
           connectOrCreate: {
             where: { rif: data.rif },
             create: {
+              user_id: '', // TODO: Debe venir del usuario autenticado en el flujo completo
               name: data.companyName,
+              tipo_doc_identidad: 'J', // Asumimos que es empresa (J)
               rif: data.rif,
-              credit_level: "BRONZE", // Placeholder, se actualizará después del scoring
-              credit_limit: 0, // Placeholder, se actualizará después del scoring
-              available_credit: 0, // Placeholder, se actualizará después del scoring
+              status: 'PENDING', // Pendiente de aprobación
+              credit_limit: 0, // Se actualizará después del scoring
+              available_credit: 0, // Se actualizará después del scoring
             },
           },
         },
-        documents: data.rifDocument || data.constitutiveDocument || data.partnerIdDocument || (data.ivaDeclarations && data.ivaDeclarations.length > 0) ? JSON.stringify({
+        documents: data.rifDocument || data.constitutiveDocument || data.partnerIdDocument || (data.ivaDeclarations && data.ivaDeclarations.length > 0) ? {
           rifDocument: data.rifDocument,
           constitutiveDocument: data.constitutiveDocument,
           partnerIdDocument: data.partnerIdDocument,
           ivaDeclarations: data.ivaDeclarations,
-        }) : null,
-        status: "PENDING",
+        } : undefined,
+        status: 'IN_REVIEW', // Estado inicial según el nuevo schema
       },
     });
 
     // 2. Llamar al servicio de scoring externo (simulado)
     const { creditLimit } = await getCreditScore(data);
 
-    // 3. Asignar el nivel de crédito y límite al cliente
-    const assignedCreditLevel = assignCreditLevel(creditLimit);
+    // 3. Asignar el nivel de crédito según el límite aprobado
+    const assignedLevel = await assignCreditLevel(creditLimit);
 
+    // 4. Actualizar el customer con el nivel y límite aprobados
     const updatedCustomer = await prisma.customer.update({
       where: { rif: data.rif },
       data: {
-        credit_limit: creditLimit,
-        available_credit: creditLimit, // Inicialmente, el crédito disponible es igual al límite
-        credit_level: assignedCreditLevel,
+        credit_limit: assignedLevel.creditLimit,
+        available_credit: assignedLevel.creditLimit, // Inicialmente igual al límite
+        level_id: assignedLevel.levelId,
+        status: 'APPROVED', // Aprobado automáticamente (Wizard of Oz)
       },
     });
 
-    // Actualizar el estado de la aplicación a APROBADO
+    // 5. Actualizar el estado de la aplicación a APROBADO
     await prisma.creditLineApplication.update({
       where: { id: newApplication.id },
       data: {
-        status: "APPROVED",
-        approved_credit_limit: creditLimit,
+        status: 'APPROVED',
+        level_id: assignedLevel.levelId,
         processed_at: new Date(),
       },
     });
 
-    // 4. Notificar al cliente (pendiente de implementación real)
+    // 6. Notificar al cliente (pendiente de implementación real con email/SMS)
 
     return NextResponse.json(
-      { message: "Solicitud de crédito procesada y cliente actualizado con éxito", creditLimit, creditLevel: assignedCreditLevel },
+      { 
+        message: "Solicitud de crédito procesada y cliente actualizado con éxito", 
+        creditLimit: assignedLevel.creditLimit,
+        creditLevel: assignedLevel.levelName,
+        initialPercentage: assignedLevel.initialPercentage,
+      },
       { status: 200 }
     );
   } catch (error) {

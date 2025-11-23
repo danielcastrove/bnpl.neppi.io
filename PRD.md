@@ -261,28 +261,45 @@ Todo el desarrollo del MVP se adherirá a las siguientes especificaciones técni
 ## **6\. Modelo de Datos (Esquema BD v1.0)**
 
 * **users** (Tabla auth.users de Supabase)  
-  * id (uuid, PK)  
+  * id (uuid, PK) 
+  * name (varchar)
+  * last_name (varchar)
+  * phone_number (varchar en formato 584265207594)
   * email  
   * password (hash)  
   * tipouser (Enum: NEPPI\_ADMIN, NEPPI\_EXTRA, MERCHANT\_ADMIN, MERCHANT\_EXTRA, CUSTOMER\_ADMIN, CUSTOMER\_EXTRA)  
   * merchant\_id (fk a merchants, nullable)  
   * customer\_id (fk a customers, nullable)  
   * sucursal\_id (fk a sucursales, nullable)  
-  * terminal\_id (fk a terminal, nullable)  
-  * ...otros campos de auth como: nombre, apellido, telefono_celular, tipo_doc_identidad(J, V, E, P), nro_doc_identidad, procedencia_de_registro (Sitio_Web, App_Web, Admin_Dashboard, App_Movil, Api_Rest_Neppi, Api_Rest_Aliado), fecha_registro, ip_registro, fecha_eliminacion, ip_eliminacion, is_acepta_terminos, fecha_acepta_terminos, ip_acepta_terminos, is_acepta_boletin, fecha_acepta_boletin, ip_acepta_boletin, pais (Venezuela), ciudad (Caracas, Valencia, Barquisimeto), is_neppi_user (boolean)  
+  * terminal\_id (fk a terminal, nullable)
+  *	status (Enum: ACTIIVE, PAUSED, INACTIVED, SUSPENDED)
+  *	is_actived (boolean)
+  *	last_login (timestamp without time zone)
+  *	ip_created
+  *	created_at, 
+  *	updated_at
+  * ...otros campos de auth como (deben incluirse): nombre, apellido, telefono_celular, tipo_doc_identidad(J, V, E, P), nro_doc_identidad, procedencia_de_registro (Sitio_Web, App_Web, Admin_Dashboard, App_Movil, Api_Rest_Neppi, Api_Rest_Aliado), fecha_registro, ip_registro, fecha_eliminacion, ip_eliminacion, is_acepta_terminos, fecha_acepta_terminos, ip_acepta_terminos, is_acepta_boletin, fecha_acepta_boletin, ip_acepta_boletin, pais (Venezuela), ciudad (Caracas, Valencia, Barquisimeto), is_neppi_user (boolean)  
 * **merchants** (Perfil del Vendedor)  
   * id (uuid, PK)  
   * user\_id (fk a users, MERCHANT\_ADMIN)  
   * name (Razón Social)  
   * rif (único)  
-  * status (Enum: PENDING, APPROVED, REJECTED)  
-  * bank\_account\_info  
+  * status (Enum: PENDING, APPROVED, REJECTED, PAUSED, CANCELED, INACTIVE)  
+  * bank\_account\_info
+  *	bank_account_info (jsonb)
+  *	socios_info (jsonb)
+  *	persona_contacto_info (jsonb)
+  *	representante_legal_info (jsonb)
   * commission\_id (fk commissions)  
   * commission\_rate (Decimal, ej. 5% \= 0.05  
-  * credit\_days (INT, 15 comercio normal y 7 comercio rubro alimentos)  
-  * categories_id (fk categories)
-  * ...otros campos de perfil tales como: 
-  - Onboarding Lead de Proveedor: Nombre Empresa, tipo_doc_identidad(J, V, E, P), RIF (nro documento identidad), Direccion Fiscal, Fecha Constitucion, Telefono empresa, Telefono celular con Whatsapp, Email, Nombre Persona Contacto, Apellido Persona Contacto, Telefono celular con Whatsapp personna contacto, Cargo en la empresa, Urbanizacion, Ciudad, Estado, País, Codigo postal, Categories (Alimentos y Bebidas, Ferreteria y Construcción, Farmacia, Autopartes, Agricola, Tecnología, Servicios, Software, Ropa, Zapatos, Hogar y Muebles, Perfumes, Relojes, Joyas y Bisutería, Arte, Papelería y Mercería, Deportes y Fitness, Estética y Belleza, Licores, Otro), Que vendes (Productos, servicios, Productos y Servicios), Tipo de Venta (Mayor, Detal, Mayor y Detal), figura legal (Persona Juridica, Emprendedor con firma personal, Emprendedor solo con RIF), Tipo Empresa (Fabricante, Productor, Distribuidora, Mayorista, Comercio, Restaurant, Supermercado, Abasto, Panaderia, Farmacia) Descripción de lo que vendes, has vendido en cuotas antes (si, no), actualmente ofeces financiamiento (si, no), sitio_web, is_agente_retencion, porcent_retencion_islr, porcent_retencion_iva, porcent_retencion_municipio, monto_ingresos_promedio_onboarding, monto_egresos_promedio_onboarding, fecha_registro, ip_registro, fecha_eliminacion, ip_eliminacion, is_acepta_terminos, fecha_acepta_terminos, ip_acepta_terminos, is_acepta_boletin, fecha_acepta_boletin, ip_acepta_boletin, pais (Venezuela), ciudad (Caracas, Valencia, Barquisimeto), representantes_legal_empresa (array), socios_empresa (array), personas_contacto_empresa (array), bancos_empresa(array).
+  * nro_cuotas_fijas (enum: ej. 3)
+  * frecuencia_cuotas (Enum: QUINCENAL para comercio normal, SEMANAL comercio rubro alimentos)  
+  * categories_id (fk categories
+  * documents (jsonb, array de {fileName, url_supabase})
+  *	created_at, 
+  *	updated_at
+  * ...otros campos de perfil tales como (deben incluirse):
+  - Onboarding Lead de Proveedor: Nombre Empresa, tipo_doc_identidad(J, V, E, P), RIF (nro documento identidad), Direccion Fiscal, Fecha Constitucion, Telefono empresa, Telefono celular con Whatsapp, Email, Nombre Persona Contacto, Apellido Persona Contacto, Telefono celular con Whatsapp personna contacto, Cargo en la empresa, Urbanizacion, Ciudad, Estado, País, Codigo postal, Categories (Alimentos y Bebidas, Ferreteria y Construcción, Farmacia, Autopartes, Agricola, Tecnología, Servicios, Software, Ropa, Zapatos, Hogar y Muebles, Perfumes, Relojes, Joyas y Bisutería, Arte, Papelería y Mercería, Deportes y Fitness, Estética y Belleza, Licores, Otro), Que vendes (Productos, servicios, Productos y Servicios), Tipo de Venta (Mayor, Detal, Mayor y Detal), figura legal (Persona Juridica, Emprendedor con firma personal, Emprendedor solo con RIF), Tipo Empresa (Fabricante, Productor, Distribuidora, Mayorista, Comercio, Restaurant, Supermercado, Abasto, Panaderia, Farmacia) Descripción de lo que vendes (descripcion_ventas), has vendido en cuotas antes (si, no), actualmente ofeces financiamiento (si, no), sitio_web, is_agente_retencion, porcent_retencion_islr, porcent_retencion_iva, porcent_retencion_municipio, monto_ingresos_promedio_onboarding, monto_egresos_promedio_onboarding, fecha_registro, ip_registro, fecha_eliminacion, ip_eliminacion, is_acepta_terminos, fecha_acepta_terminos, ip_acepta_terminos, is_acepta_boletin, fecha_acepta_boletin, ip_acepta_boletin, pais (Venezuela), ciudad (Caracas, Valencia, Barquisimeto), representantes_legal_empresa (array), socios_empresa (array), personas_contacto_empresa (array), bancos_empresa(array), is_acepta_declaracion_jurada` (boolean), `fecha_declaracion_jurada`, `ip_declaracion_jurada`, `ha_recibido_financiamiento_antes` (ENUM: Si, de mi Proveedor | Si de un Banco | Si de un Prestamista, No)), `monto_utilidad_promedio_onboarding` (Decimal(12, 2))..
   -	El formulario de solicitud de proveedor (el que se hace de segundo dentro del dashboard) debe pedir los siguientes documentos: Copia RIF, documento constitutivo empresa, cédula de identidad de un socio, documento con dirección o contrato de alquiler.
   
 * **customers** (Perfil del Comprador)  
@@ -293,35 +310,55 @@ Todo el desarrollo del MVP se adherirá a las siguientes especificaciones técni
   * level\_id (fk a level)  
   * credit\_limit (Decimal, Límite total)  
   * available\_credit (Decimal, Límite disponible)  
-  * credit\_inicial (Decimal, % de inicial)  
+  * credit\_inicial (Decimal, % de inicial)
+  *	scoring_response (jsonb, respuesta de la API externa)  
   * nro\_credit\_scoring (String)  
-  * status\_scoring (String)  
-  * status\_line\_credit (Enum: PENDING, IN\_REVIEW, APPROVED, REJECTED) 
-  * categories_id (fk categories)  
-  * ○	...otros campos de perfil tales como:
-- Onboarding Lead de Comprador: Nombre Empresa, tipo_doc_identidad(J, V, E, P), RIF (nro documento identidad), Direccion Fiscal, Fecha Constitucion, Telefono empresa, Telefonno celular con Whatsapp, Email, Nombre Persona Contacto, Apellido Persona Contacto, Telefono celular con Whatsapp, Cargo en la empresa, Urbanizacion, Ciudad, Estado, Codigo postal, Categories (Alimentos y Bebidas, Ferreteria y Construcción, Farmacia, Autopartes, Agricola, Tecnología, Servicios, Software, Ropa, Zapatos, Hogar y Muebles, Perfumes, Relojes, Joyas y Bisutería, Arte, Papelería y Mercería, Deportes y Fitness, Estética y Belleza, Licores, Otro), Que vendes(Productos, servicios, Productos y Servicios), Tipo de Venta (Mayor, Detal, Mayor y Detal), figura legal (Persona Juridica, Emprendedor con firma personal, Emprendedor solo con RIF), Tipo Empresa (Fabricante, Productor, Distribuidora, Mayorista, Comercio, Restaurant, Supermercado, Abasto, Panaderia, Farmacia), Descripción de lo que vendes, has tenido una linea de compra antes (si, no), has recibido financiamiennto antes (si, de mi proveedor | si de un banco | si de un prestamista, No), que necesitas comprar con tu linea de compra, sitio_web, is_agente_retencion, porcent_retencion_islr, porcent_retencion_iva, porcent_retencion_municipio, monto_ingresos_promedio_onboarding, monto_egresos_promedio_onboarding, monto_utilidad_promedio_onboarding, fecha_registro, ip_registro, fecha_eliminacion, ip_eliminacion, is_acepta_terminos, fecha_acepta_terminos, ip_acepta_terminos, is_acepta_boletin, fecha_acepta_boletin, ip_acepta_boletin, pais (Venezuela), ciudad (Caracas, Valencia, Barquisimeto), representantes_legal_empresa (array), socios_empresa (array), personas_contacto_empresa (array), bancos_empresa(array). 
+  * status\_scoring (String, indica si el scoring aprueba o rechaza)  
+  * status\_line\_credit (Enum: PENDING, IN\_REVIEW, APPROVED, REJECTED, PAUSED, CANCELED)
+  *	status (Enum: PENDING, APPROVED, REJECTED, PAUSED, CANCELED, INACTIVE)  
+  * categories_id (fk categories)
+  * documents (jsonb, array de {fileName, url_supabase})
+  *	bank_account_info (jsonb)
+  *	socios_info (jsonb)
+  *	persona_contacto_info (jsonb)
+  *	representante_legal_info (jsonb) 
+  * created_at, 
+  *	updated_at
+  * ○	...otros campos de perfil tales como (deben incluirse):
+- Onboarding Lead de Comprador: Nombre Empresa, tipo_doc_identidad(J, V, E, P), RIF (nro documento identidad), Direccion Fiscal, Fecha Constitucion, Telefono empresa, Telefonno celular con Whatsapp, Email, Nombre Persona Contacto, Apellido Persona Contacto, Telefono celular con Whatsapp, Cargo en la empresa, Urbanizacion, Ciudad, Estado, Codigo postal, Categories (Alimentos y Bebidas, Ferreteria y Construcción, Farmacia, Autopartes, Agricola, Tecnología, Servicios, Software, Ropa, Zapatos, Hogar y Muebles, Perfumes, Relojes, Joyas y Bisutería, Arte, Papelería y Mercería, Deportes y Fitness, Estética y Belleza, Licores, Otro), Que vendes(Productos, servicios, Productos y Servicios), Tipo de Venta (Mayor, Detal, Mayor y Detal), figura legal (Persona Juridica, Emprendedor con firma personal, Emprendedor solo con RIF), Tipo Empresa (Fabricante, Productor, Distribuidora, Mayorista, Comercio, Restaurant, Supermercado, Abasto, Panaderia, Farmacia), Descripción de lo que vendes (descripcion_ventas), has tenido una linea de compra antes (si, no), has recibido financiamiennto antes (si, de mi proveedor | si de un banco | si de un prestamista, No), que necesitas comprar con tu linea de compra, sitio_web, is_agente_retencion, porcent_retencion_islr, porcent_retencion_iva, porcent_retencion_municipio, monto_ingresos_promedio_onboarding, monto_egresos_promedio_onboarding, monto_utilidad_promedio_onboarding, fecha_registro, ip_registro, fecha_eliminacion, ip_eliminacion, is_acepta_terminos, fecha_acepta_terminos, ip_acepta_terminos, is_acepta_boletin, fecha_acepta_boletin, ip_acepta_boletin, pais (Venezuela), ciudad (Caracas, Valencia, Barquisimeto), representantes_legal_empresa (array), socios_empresa (array), personas_contacto_empresa (array), bancos_empresa(array), is_acepta_declaracion_jurada` (boolean), `fecha_declaracion_jurada`, `ip_declaracion_jurada`. 
 -	El formulario de solicitud de línea de crédito debe pedir los siguientes documentos  (el que se hace de segundo dentro del dashboard): Copia RIF, documento constitutivo empresa, cédula de identidad de un socio, referencia bancaria, documento con dirección o contrato de alquiler y las últimas 3 declaraciones de IVA.
   
 * **credit\_line\_applications** (Registro de solicitudes)  
   * id (uuid, PK)  
   * customer\_id (fk a customers)  
-  * status (Enum: IN\_REVIEW, APPROVED, REJECTED)  
+  * status (Enum: IN\_REVIEW, APPROVED, REJECTED, PAUSED, CANCELED)  
   * documents (jsonb, array de {fileName, url\_supabase})  
   * scoring\_response (jsonb, respuesta de la API externa)  
-  * approved\_by (fk a users, NEPPI\_ADMIN, nullable)  
-  * created\_at, updated\_at  
+  * approved\_by (fk a users, NEPPI\_ADMIN, nullable) 
+  *	submitted_at (timestamp without time zone, fecha de envío del formulario)
+  *	processed_at (timestamp without time zone, fecha de aprobación o rechazo de la peticion)
+  * created\_at
+  * updated\_at 
+  * level_id (fk a level, nivel que fue elegido)  
 * **purchases** (Registro de ventas)  
   * id (uuid, PK)  
   * customer\_id (fk a customers)  
   * merchant\_id (fk a merchants)  
   * total\_amount\_bs (Decimal)  
-  * total\_amount\_usd (Decimal, Monto Factura)  
+  * total\_amount\_usd (Decimal, Monto Factura) 
+  * initial_payment_percentage  
   * initial\_payment\_usd (Decimal, Inicial)  
   * financed\_amount\_usd (Decimal, Monto Financiado)  
   * unfinanced\_amount\_usd (Decimal, Monto No Financiado)  
   * status (Enum: PENDING\_ACCEPTANCE, COMPLETED, CANCELLED)  
-  * tasa\_bcv (Decimal)  
+  * tasa\_bcv (Decimal)
+  *	credit_line (Enum: PYME)
+  *	cantidad_cuotas (int)
+  *	frecuencia_cuotas (Enum: quincenal, semanal)	
+  * pay_percentage_merchant (Decimal)
+  *	purchase_date (timestamp without time zone)
   * created\_at  
+  * updated\_at  
 * **installments** (Cuotas de cada compra)  
   * id (uuid, PK)  
   * purchase\_id (fk a purchases)  
@@ -330,53 +367,64 @@ Todo el desarrollo del MVP se adherirá a las siguientes especificaciones técni
   * amount\_bs (Decimal)  
   * due\_date (Date)  
   * status (Enum: PENDING, IN\_CONCILIATION, PAID, OVERDUE)  
-  * created\_at, updated\_at  
+  * created\_at, 
+  * updated\_at  
 * **payments** (Registro de pagos conciliados)  
   * id (uuid, PK)  
   * installment\_id (fk a installments)  
-  * amount\_paid (Decimal)  
+  *	amount_paid_bs (Decimal)
+  *	amount_paid_usd (Decimal)
+  *	tasa_bcv (Decimal)
+  *	divisa (enum: USD, BS)
+  *	pay_method (enum: transferencia, pago móvil, deposito en cuenta Bs., deposito en cuenta USD, Debito Inmediato) 
   * payment\_date (Date)  
   * reference\_number (String)  
   * voucher\_url (String, Supabase Storage)  
-  * conciliated\_by (fk a users, MERCHANT\_ADMIN/MERCHANT\_EXTRA)  
-  * created\_at  
+  * status (Enum: PENDING_BANK, PENDING_CUSTOMER, PENDING_MERCHANT, PENDING_NEPPI, COMPLETED, CANCELLED, REJECTED)
+  * conciliated\_by (fk a users, MERCHANT\_ADMIN/MERCHANT\_EXTRA)
+  *	pay_by (fk a users, CUSTOMER_ADMIN/ CUSTOMER _EXTRA)
+  * created\_at
+  * updated_at
 * **level** (Niveles de Gamificación)  
   * id (uuid, PK)  
   * name (String: "Bronce", "Plata", "Oro", "Platino")  
   * description (Text)  
   * credit\_inicial (Decimal, ej. 0.50 para 50%)  
   * credit\_limit (Decimal, ej. 300.00)  
-  * nro\_cuotas\_fijas (Int, ej. 3\)  
+  * nro\_cuotas\_fijas (enum: ej. 3)
+  *	credit_line (Enum: PYME)
+  * status (enum: active, inactive)
 * **modulo** (Módulos del sistema para permisos)  
   * id (uuid, PK)  
   * name (String, ej: "Nueva Venta", "Gestionar Usuarios", "Conciliar Pagos")  
   * description (Text)  
-  * tipouser (Enum: MERCHANT\_EXTRA, CUSTOMER\_EXTRA)  
+  * tipouser (Enum: MERCHANT\_EXTRA, CUSTOMER\_EXTRA, NEPPI_EXTRA)  
 * **roles** (Tabla pivote de permisos)  
   * id (uuid, PK)  
   * name (String, ej: "Cajero", "Supervisor", "Comprador")  
   * description (Text)  
-  * user\_id (fk a users)  
+  * user\_id (fk a users)
+  *	merchant_id (fk a merchants, nullable)
+  *	customer_id (fk a customers, nullable)
+  *	is_neppi (boolean) (indica que es un  role du un usuario de neppi)
   * modulo\_id (fk a modulo)  
 * **sucursales** (Sucursales del Vendedor)  
   * id (uuid, PK)  
   * merchant\_id (fk a merchants)  
   * name (String, ej. "Sucursal Principal")  
-  * address (Text)  
+  * address (Text)
+  *	description (Text)  
 * **terminal** (Cajas de una sucursal)  
   * id (uuid, PK)  
   * sucursal\_id (fk a sucursales)  
-  * name (String, ej. "Caja 1")  
+  * name (String, ej. "Caja 1")
+  *	description (Text)	
 * **parametros**  
   * id (Int, PK)  
   * tasa\_bcv (Decimal)
-
   * credit\_days (INT, ejem: 15\)
-
   * cant\_ **installments** (INT, ejem: 3\)
-
-  * credit\_days\_food (INT, ejem 7\)
-
+  * credit\_days\_food (INT, ejem 7\
   * cant\_ **installments\_food** (INT, ejem: 1\)
 
 * **commissions**  
